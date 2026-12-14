@@ -103,6 +103,9 @@ class AppIcons {
       _pick(Icons.close_rounded, Icons.close_rounded, Icons.close_sharp, Icons.close_outlined);
   static IconData get search =>
       _pick(Icons.search_rounded, Icons.search_rounded, Icons.search_sharp, Icons.search_outlined);
+  /// Puts a suggested search in the field, to go on typing from it.
+  static IconData get fillQuery =>
+      _pick(Icons.north_west_rounded, Icons.north_west_rounded, Icons.north_west_sharp, Icons.north_west_outlined);
   static IconData get clear =>
       _pick(Icons.cancel_rounded, Icons.cancel_rounded, Icons.cancel_sharp, Icons.cancel_outlined);
   static IconData get add =>

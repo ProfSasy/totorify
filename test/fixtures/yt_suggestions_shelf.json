@@ -1,0 +1,620 @@
+{
+ "contents": [
+  {
+   "sectionListRenderer": {
+    "contents": [
+     {
+      "musicShelfRenderer": {
+       "contents": [
+        {
+         "searchSuggestionRenderer": {
+          "suggestion": {
+           "runs": [
+            {
+             "text": "geolier",
+             "bold": true
+            }
+           ]
+          },
+          "navigationEndpoint": {
+           "searchEndpoint": {
+            "query": "geolier"
+           }
+          },
+          "icon": {
+           "iconType": "SEARCH"
+          }
+         }
+        },
+        {
+         "searchSuggestionRenderer": {
+          "suggestion": {
+           "runs": [
+            {
+             "text": "geolier",
+             "bold": true
+            },
+            {
+             "text": " achille lauro"
+            }
+           ]
+          },
+          "navigationEndpoint": {
+           "searchEndpoint": {
+            "query": "geolier achille lauro"
+           }
+          },
+          "icon": {
+           "iconType": "SEARCH"
+          }
+         }
+        },
+        {
+         "searchSuggestionRenderer": {
+          "suggestion": {
+           "runs": [
+            {
+             "text": "geolier",
+             "bold": true
+            },
+            {
+             "text": " stelle"
+            }
+           ]
+          },
+          "navigationEndpoint": {
+           "searchEndpoint": {
+            "query": "geolier stelle"
+           }
+          },
+          "icon": {
+           "iconType": "SEARCH"
+          }
+         }
+        },
+        {
+         "searchSuggestionRenderer": {
+          "suggestion": {
+           "runs": [
+            {
+             "text": "geolier",
+             "bold": true
+            },
+            {
+             "text": " e achille lauro"
+            }
+           ]
+          },
+          "navigationEndpoint": {
+           "searchEndpoint": {
+            "query": "geolier e achille lauro"
+           }
+          },
+          "icon": {
+           "iconType": "SEARCH"
+          }
+         }
+        },
+        {
+         "searchSuggestionRenderer": {
+          "suggestion": {
+           "runs": [
+            {
+             "text": "geolier",
+             "bold": true
+            },
+            {
+             "text": " canzone d'amore"
+            }
+           ]
+          },
+          "navigationEndpoint": {
+           "searchEndpoint": {
+            "query": "geolier canzone d'amore"
+           }
+          },
+          "icon": {
+           "iconType": "SEARCH"
+          }
+         }
+        },
+        {
+         "searchSuggestionRenderer": {
+          "suggestion": {
+           "runs": [
+            {
+             "text": "geolier",
+             "bold": true
+            },
+            {
+             "text": " album nuovo"
+            }
+           ]
+          },
+          "navigationEndpoint": {
+           "searchEndpoint": {
+            "query": "geolier album nuovo"
+           }
+          },
+          "icon": {
+           "iconType": "SEARCH"
+          }
+         }
+        },
+        {
+         "musicResponsiveListItemRenderer": {
+          "thumbnail": {
+           "musicThumbnailRenderer": {
+            "thumbnail": {
+             "thumbnails": [
+              {
+               "url": "https://yt3.googleusercontent.com/ea2H_1lutspYkLfVu-AzXbjygGO-7L2XP1u8KfyQiVA00xoqDGmdN1SW3JLHWj8r7vANzX_o-jmgckKF=w60-h60-p-l90-rj",
+               "width": 60,
+               "height": 60
+              },
+              {
+               "url": "https://yt3.googleusercontent.com/ea2H_1lutspYkLfVu-AzXbjygGO-7L2XP1u8KfyQiVA00xoqDGmdN1SW3JLHWj8r7vANzX_o-jmgckKF=w120-h120-p-l90-rj",
+               "width": 120,
+               "height": 120
+              }
+             ]
+            },
+            "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_CIRCLE",
+            "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+           }
+          },
+          "flexColumns": [
+           {
+            "musicResponsiveListItemFlexColumnRenderer": {
+             "text": {
+              "runs": [
+               {
+                "text": "Geolier"
+               }
+              ]
+             }
+            }
+           },
+           {
+            "musicResponsiveListItemFlexColumnRenderer": {
+             "text": {
+              "runs": [
+               {
+                "text": "5.27M monthly audience"
+               }
+              ]
+             }
+            }
+           }
+          ],
+          "navigationEndpoint": {
+           "browseEndpoint": {
+            "browseId": "UCcVStX6y07F8-euPi0A7hLA",
+            "browseEndpointContextSupportedConfigs": {
+             "browseEndpointContextMusicConfig": {
+              "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+             }
+            }
+           }
+          }
+         }
+        },
+        {
+         "musicResponsiveListItemRenderer": {
+          "thumbnail": {
+           "musicThumbnailRenderer": {
+            "thumbnail": {
+             "thumbnails": [
+              {
+               "url": "https://yt3.googleusercontent.com/-ytn6bdCQzokrHzWsHNzoN7N6eKGAMbvboklDZqY_pPoy-V4u7UD132jODpy4MhqBmgI0ksuIWF_QuDK=w60-h60-l90-rj",
+               "width": 60,
+               "height": 60
+              },
+              {
+               "url": "https://yt3.googleusercontent.com/-ytn6bdCQzokrHzWsHNzoN7N6eKGAMbvboklDZqY_pPoy-V4u7UD132jODpy4MhqBmgI0ksuIWF_QuDK=w120-h120-l90-rj",
+               "width": 120,
+               "height": 120
+              }
+             ]
+            },
+            "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+            "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+           }
+          },
+          "flexColumns": [
+           {
+            "musicResponsiveListItemFlexColumnRenderer": {
+             "text": {
+              "runs": [
+               {
+                "text": "PER NOI (feat. Achille Lauro)",
+                "navigationEndpoint": {
+                 "watchEndpoint": {
+                  "videoId": "De7vl5lvq-A"
+                 }
+                }
+               }
+              ]
+             }
+            }
+           },
+           {
+            "musicResponsiveListItemFlexColumnRenderer": {
+             "text": {
+              "runs": [
+               {
+                "text": "Song"
+               },
+               {
+                "text": " • "
+               },
+               {
+                "text": "Geolier",
+                "navigationEndpoint": {
+                 "browseEndpoint": {
+                  "browseId": "UCcVStX6y07F8-euPi0A7hLA",
+                  "browseEndpointContextSupportedConfigs": {
+                   "browseEndpointContextMusicConfig": {
+                    "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "text": " • "
+               },
+               {
+                "text": "25M plays"
+               }
+              ],
+              "accessibility": {}
+             }
+            }
+           },
+           {
+            "musicResponsiveListItemFlexColumnRenderer": {
+             "text": {
+              "runs": [
+               {
+                "text": "PER NOI",
+                "navigationEndpoint": {
+                 "browseEndpoint": {
+                  "browseId": "MPREb_LLzNJ4Ij742",
+                  "browseEndpointContextSupportedConfigs": {
+                   "browseEndpointContextMusicConfig": {
+                    "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          ],
+          "playlistItemData": {
+           "videoId": "De7vl5lvq-A"
+          },
+          "navigationEndpoint": {
+           "watchEndpoint": {
+            "videoId": "De7vl5lvq-A",
+            "playerParams": "0gcJCboBs75h_Tjp"
+           }
+          }
+         }
+        },
+        {
+         "musicResponsiveListItemRenderer": {
+          "thumbnail": {
+           "musicThumbnailRenderer": {
+            "thumbnail": {
+             "thumbnails": [
+              {
+               "url": "https://yt3.googleusercontent.com/EC8y4m92yVg7P0jW3glxzgJdq5c3WtVlw4bdh7Y1sqLP258LWHdCNSoQPQ-mNz2FCjrhAe4Nf8S1FoNC=w60-h60-l90-rj",
+               "width": 60,
+               "height": 60
+              },
+              {
+               "url": "https://yt3.googleusercontent.com/EC8y4m92yVg7P0jW3glxzgJdq5c3WtVlw4bdh7Y1sqLP258LWHdCNSoQPQ-mNz2FCjrhAe4Nf8S1FoNC=w120-h120-l90-rj",
+               "width": 120,
+               "height": 120
+              }
+             ]
+            },
+            "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+            "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+           }
+          },
+          "flexColumns": [
+           {
+            "musicResponsiveListItemFlexColumnRenderer": {
+             "text": {
+              "runs": [
+               {
+                "text": "STELLE",
+                "navigationEndpoint": {
+                 "watchEndpoint": {
+                  "videoId": "i5efaeO-5Jo"
+                 }
+                }
+               }
+              ]
+             }
+            }
+           },
+           {
+            "musicResponsiveListItemFlexColumnRenderer": {
+             "text": {
+              "runs": [
+               {
+                "text": "Song"
+               },
+               {
+                "text": " • "
+               },
+               {
+                "text": "Geolier",
+                "navigationEndpoint": {
+                 "browseEndpoint": {
+                  "browseId": "UCcVStX6y07F8-euPi0A7hLA",
+                  "browseEndpointContextSupportedConfigs": {
+                   "browseEndpointContextMusicConfig": {
+                    "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "text": " • "
+               },
+               {
+                "text": "41M plays"
+               }
+              ],
+              "accessibility": {}
+             }
+            }
+           },
+           {
+            "musicResponsiveListItemFlexColumnRenderer": {
+             "text": {
+              "runs": [
+               {
+                "text": "TUTTO È POSSIBILE",
+                "navigationEndpoint": {
+                 "browseEndpoint": {
+                  "browseId": "MPREb_1nsisvRNDDK",
+                  "browseEndpointContextSupportedConfigs": {
+                   "browseEndpointContextMusicConfig": {
+                    "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          ],
+          "playlistItemData": {
+           "videoId": "i5efaeO-5Jo"
+          },
+          "navigationEndpoint": {
+           "watchEndpoint": {
+            "videoId": "i5efaeO-5Jo"
+           }
+          }
+         }
+        },
+        {
+         "musicResponsiveListItemRenderer": {
+          "thumbnail": {
+           "musicThumbnailRenderer": {
+            "thumbnail": {
+             "thumbnails": [
+              {
+               "url": "https://yt3.googleusercontent.com/EC8y4m92yVg7P0jW3glxzgJdq5c3WtVlw4bdh7Y1sqLP258LWHdCNSoQPQ-mNz2FCjrhAe4Nf8S1FoNC=w60-h60-l90-rj",
+               "width": 60,
+               "height": 60
+              },
+              {
+               "url": "https://yt3.googleusercontent.com/EC8y4m92yVg7P0jW3glxzgJdq5c3WtVlw4bdh7Y1sqLP258LWHdCNSoQPQ-mNz2FCjrhAe4Nf8S1FoNC=w120-h120-l90-rj",
+               "width": 120,
+               "height": 120
+              }
+             ]
+            },
+            "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+            "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+           }
+          },
+          "flexColumns": [
+           {
+            "musicResponsiveListItemFlexColumnRenderer": {
+             "text": {
+              "runs": [
+               {
+                "text": "CANZONE D'AMORE",
+                "navigationEndpoint": {
+                 "watchEndpoint": {
+                  "videoId": "DJH_dxVeDP4"
+                 }
+                }
+               }
+              ]
+             }
+            }
+           },
+           {
+            "musicResponsiveListItemFlexColumnRenderer": {
+             "text": {
+              "runs": [
+               {
+                "text": "Song"
+               },
+               {
+                "text": " • "
+               },
+               {
+                "text": "Geolier",
+                "navigationEndpoint": {
+                 "browseEndpoint": {
+                  "browseId": "UCcVStX6y07F8-euPi0A7hLA",
+                  "browseEndpointContextSupportedConfigs": {
+                   "browseEndpointContextMusicConfig": {
+                    "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "text": " • "
+               },
+               {
+                "text": "37M plays"
+               }
+              ],
+              "accessibility": {}
+             }
+            }
+           },
+           {
+            "musicResponsiveListItemFlexColumnRenderer": {
+             "text": {
+              "runs": [
+               {
+                "text": "TUTTO È POSSIBILE",
+                "navigationEndpoint": {
+                 "browseEndpoint": {
+                  "browseId": "MPREb_1nsisvRNDDK",
+                  "browseEndpointContextSupportedConfigs": {
+                   "browseEndpointContextMusicConfig": {
+                    "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           }
+          ],
+          "playlistItemData": {
+           "videoId": "DJH_dxVeDP4"
+          },
+          "navigationEndpoint": {
+           "watchEndpoint": {
+            "videoId": "DJH_dxVeDP4"
+           }
+          }
+         }
+        },
+        {
+         "musicResponsiveListItemRenderer": {
+          "thumbnail": {
+           "musicThumbnailRenderer": {
+            "thumbnail": {
+             "thumbnails": [
+              {
+               "url": "https://yt3.googleusercontent.com/m2RC1yua8XRFHexjIM-FeombRyvG2OhEjcbUKy45IsaGxijVB8gRm5560j98TA3GWlSNOkjG8bTBUeULpg=w60-h60-l90-rj",
+               "width": 60,
+               "height": 60
+              },
+              {
+               "url": "https://yt3.googleusercontent.com/m2RC1yua8XRFHexjIM-FeombRyvG2OhEjcbUKy45IsaGxijVB8gRm5560j98TA3GWlSNOkjG8bTBUeULpg=w120-h120-l90-rj",
+               "width": 120,
+               "height": 120
+              },
+              {
+               "url": "https://yt3.googleusercontent.com/m2RC1yua8XRFHexjIM-FeombRyvG2OhEjcbUKy45IsaGxijVB8gRm5560j98TA3GWlSNOkjG8bTBUeULpg=w226-h226-l90-rj",
+               "width": 226,
+               "height": 226
+              },
+              {
+               "url": "https://yt3.googleusercontent.com/m2RC1yua8XRFHexjIM-FeombRyvG2OhEjcbUKy45IsaGxijVB8gRm5560j98TA3GWlSNOkjG8bTBUeULpg=w544-h544-l90-rj",
+               "width": 544,
+               "height": 544
+              }
+             ]
+            },
+            "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+            "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FIT"
+           }
+          },
+          "flexColumns": [
+           {
+            "musicResponsiveListItemFlexColumnRenderer": {
+             "text": {
+              "runs": [
+               {
+                "text": "TUTTO È POSSIBILE - ATTO II"
+               }
+              ]
+             }
+            }
+           },
+           {
+            "musicResponsiveListItemFlexColumnRenderer": {
+             "text": {
+              "runs": [
+               {
+                "text": "Album"
+               },
+               {
+                "text": " • "
+               },
+               {
+                "text": "Geolier",
+                "navigationEndpoint": {
+                 "browseEndpoint": {
+                  "browseId": "UCcVStX6y07F8-euPi0A7hLA",
+                  "browseEndpointContextSupportedConfigs": {
+                   "browseEndpointContextMusicConfig": {
+                    "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "text": " • "
+               },
+               {
+                "text": "2026"
+               }
+              ]
+             }
+            }
+           }
+          ],
+          "navigationEndpoint": {
+           "browseEndpoint": {
+            "browseId": "MPREb_Qw4OAdX9OLd",
+            "browseEndpointContextSupportedConfigs": {
+             "browseEndpointContextMusicConfig": {
+              "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+             }
+            }
+           }
+          }
+         }
+        }
+       ],
+       "shelfDivider": {
+        "musicShelfDividerRenderer": {
+         "hidden": true
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

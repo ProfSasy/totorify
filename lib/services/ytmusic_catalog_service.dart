@@ -25,6 +25,57 @@ class CatalogSearch {
   });
 }
 
+/// Something the catalog suggests while a search is typed: a track, an
+/// artist or a release, ready to open without searching.
+sealed class SearchEntity {
+  const SearchEntity();
+
+  /// Same thing, whatever list it comes from.
+  String get key;
+}
+
+final class SongEntity extends SearchEntity {
+  final Song song;
+
+  /// A video of YouTube rather than a track of YouTube Music.
+  final bool isVideo;
+
+  /// Found in what the user already played or saved, not in the catalog.
+  final bool fromLibrary;
+
+  const SongEntity(this.song, {this.isVideo = false, this.fromLibrary = false});
+
+  @override
+  String get key => 'song:${song.id}';
+}
+
+final class ArtistEntity extends SearchEntity {
+  final Artist artist;
+  const ArtistEntity(this.artist);
+
+  @override
+  String get key => 'artist:${artist.id}';
+}
+
+final class AlbumEntity extends SearchEntity {
+  final Album album;
+  const AlbumEntity(this.album);
+
+  @override
+  String get key => 'album:${album.id}';
+}
+
+/// What the catalog suggests for a half-typed search: the searches it
+/// would complete it into, and the things it already recognizes.
+class CatalogSuggestions {
+  final List<String> queries;
+  final List<SearchEntity> entities;
+
+  const CatalogSuggestions({this.queries = const [], this.entities = const []});
+
+  bool get isEmpty => queries.isEmpty && entities.isEmpty;
+}
+
 /// Where the rest of a list that an artist page shows only in part is.
 typedef CatalogMore = ({String browseId, String? params});
 
@@ -131,7 +182,11 @@ class YTMusicCatalogService {
 
   // ── Requests ──────────────────────────────────────────────────────────────
 
-  Future<Map<String, dynamic>?> _post(String endpoint, Map<String, dynamic> body) async {
+  Future<Map<String, dynamic>?> _post(
+    String endpoint,
+    Map<String, dynamic> body, {
+    Duration timeout = const Duration(seconds: 12),
+  }) async {
     try {
       final response = await appHttp
           .post(
@@ -149,7 +204,7 @@ class YTMusicCatalogService {
               ...body,
             }),
           )
-          .timeout(const Duration(seconds: 12));
+          .timeout(timeout);
       if (response.statusCode != 200) {
         debugPrint('YTMusicCatalog.$endpoint: HTTP ${response.statusCode}');
         return null;
@@ -434,6 +489,81 @@ class YTMusicCatalogService {
   Future<List<Song>> searchVideos(String query) async {
     final data = await _post('search', {'query': query.trim(), 'params': _videosFilter});
     return [for (final row in _searchRows(data)) ?_songOf(row)];
+  }
+
+  // Suggestions already asked, by what was typed: going back over a word
+  // (a letter deleted) shows them again at once.
+  static const int _maxSuggestionsCached = 80;
+  final Map<String, CatalogSuggestions> _suggestions = {};
+
+  /// What YouTube Music suggests while [input] is being typed: completed
+  /// searches, and the songs, artists and releases it already recognizes
+  /// from a word and a half. Empty when it cannot be asked.
+  Future<CatalogSuggestions> suggestions(String input) async {
+    final key = input.trim().toLowerCase();
+    if (key.isEmpty) return const CatalogSuggestions();
+    final cached = _suggestions.remove(key);
+    if (cached != null) return _suggestions[key] = cached;
+
+    final data = await _post(
+      'music/get_search_suggestions',
+      {'input': input.trim()},
+      timeout: const Duration(seconds: 4),
+    );
+    if (data == null) return const CatalogSuggestions();
+    final found = parseSuggestions(data);
+    _suggestions[key] = found;
+    if (_suggestions.length > _maxSuggestionsCached) {
+      _suggestions.remove(_suggestions.keys.first);
+    }
+    return found;
+  }
+
+  /// The suggestions in a response of `get_search_suggestions`. The
+  /// response comes in more than one shape (a section of searches and one
+  /// of things; or a single shelf with both): every row is looked for,
+  /// wherever it sits.
+  static CatalogSuggestions parseSuggestions(Map<String, dynamic> data) {
+    final queries = <String>[];
+    final entities = <SearchEntity>[];
+    final seen = <String>{};
+
+    void walk(dynamic node) {
+      if (node is List) {
+        for (final item in node) {
+          walk(item);
+        }
+        return;
+      }
+      if (node is! Map) return;
+      for (final entry in node.entries) {
+        final value = entry.value;
+        if (entry.key == 'searchSuggestionRenderer' && value is Map) {
+          final query = value['navigationEndpoint']?['searchEndpoint']?['query'];
+          final text = query is String ? query : _text(value['suggestion']);
+          if (text.trim().isNotEmpty) queries.add(text.trim());
+        } else if (entry.key == 'musicResponsiveListItemRenderer' && value is Map) {
+          final entity = _entityOf(_row(Map<String, dynamic>.from(value)));
+          if (entity != null && seen.add(entity.key)) entities.add(entity);
+        } else if (value is Map || value is List) {
+          walk(value);
+        }
+      }
+    }
+
+    walk(data['contents']);
+    return CatalogSuggestions(queries: queries, entities: entities);
+  }
+
+  static SearchEntity? _entityOf(_Row row) {
+    final artist = _artistOf(row);
+    if (artist != null) return ArtistEntity(artist);
+    final album = _albumOf(row);
+    if (album != null) return AlbumEntity(album);
+    final song = _songOf(row);
+    if (song == null) return null;
+    final parts = _subtitleParts(row);
+    return SongEntity(song, isVideo: parts.isNotEmpty && parts.first == 'Video');
   }
 
   static List<T> _distinct<T>(Iterable<T> items, String Function(T) key) {

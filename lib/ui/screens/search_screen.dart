@@ -12,6 +12,7 @@ import '../../services/audio_handler.dart';
 import '../../services/cover_art_service.dart';
 import '../../services/playback_log_service.dart';
 import '../../services/playlist_importer_service.dart';
+import '../../services/search_predictor.dart';
 import '../../services/spotify_catalog_service.dart';
 import '../../services/storage_service.dart';
 import '../../services/track_matcher_service.dart';
@@ -63,12 +64,21 @@ class _SearchScreenState extends State<SearchScreen> {
   List<Album> _albumResults = [];
   bool _isSearching = false;
   bool _hasSearched = false;
-  Timer? _debounce;
   int _searchGeneration = 0;
   List<String> _recentSearches = [];
   bool _openingCategory = false;
 
-  final List<String> _suggestedQueries = [
+  // While a query is typed: what it most likely is. The catalog is asked a
+  // moment after each key ([_suggestDebounce]); the library is looked
+  // through at once, at every key.
+  SearchPredictions _predictions = const SearchPredictions();
+  CatalogSuggestions _catalogSuggestions = const CatalogSuggestions();
+  String _suggestedFor = '';
+  Timer? _suggestDebounce;
+  int _suggestGeneration = 0;
+
+  /// Ideas before a search when the history says nothing yet.
+  static const List<String> _defaultQueries = [
     'Sanremo 2026',
     'Top Hits Italia',
     'Taylor Swift',
@@ -85,26 +95,116 @@ class _SearchScreenState extends State<SearchScreen> {
     _recentSearches = StorageService.instance.getRecentSearches();
   }
 
-  /// Live search: fires automatically ~400ms after the last keystroke.
+  /// Ideas before a search: the artists the user listens to most, then a
+  /// few of the moment to fill the row.
+  List<String> get _suggestedQueries {
+    final storage = StorageService.instance;
+    final mine = SearchPredictor.topArtists(storage.getHistory(), storage.getFavorites(), limit: 6);
+    final seen = {for (final name in mine) name.toLowerCase()};
+    return [
+      ...mine,
+      ..._defaultQueries.where((q) => seen.add(q.toLowerCase())),
+    ].take(8).toList();
+  }
+
+  /// Typing: the predictions follow every key. The full search runs when
+  /// the query is sent, or when there is nothing to predict.
   void _onQueryChanged(String value) {
-    setState(() {}); // refresh the clear button visibility
-    _debounce?.cancel();
+    _suggestDebounce?.cancel();
+    // A full search still on its way answers a query no longer there.
+    _searchGeneration++;
     final clean = value.trim();
     if (clean.isEmpty) {
-      _searchGeneration++;
+      _suggestGeneration++;
       setState(() {
         _results = [];
         _artistResults = [];
         _albumResults = [];
         _isSearching = false;
         _hasSearched = false;
+        _predictions = const SearchPredictions();
       });
       return;
     }
-    _debounce = Timer(
-      const Duration(milliseconds: 420),
-      () => _performSearch(clean),
+    setState(() {
+      _isSearching = false;
+      _hasSearched = false;
+      _predictions = _predict(clean);
+    });
+    // A link pasted is opened when sent, not predicted.
+    if (clean.contains('://')) return;
+    _suggestDebounce = Timer(
+      const Duration(milliseconds: 140),
+      () => _fetchSuggestions(clean),
     );
+  }
+
+  /// The predictions for [query] out of the library and the catalog's last
+  /// answer. Until the catalog answers the new query, its answer to the
+  /// previous one keeps only what still holds every word typed: going on
+  /// with a word keeps the list steady, a new word does not show the old
+  /// things.
+  SearchPredictions _predict(String query) {
+    final storage = StorageService.instance;
+    final stale = _suggestedFor != query;
+    final catalog = stale
+        ? CatalogSuggestions(
+            queries: _catalogSuggestions.queries
+                .where((q) => SearchPredictor.holdsAll(query, q))
+                .toList(),
+            entities: _catalogSuggestions.entities
+                .where((e) => SearchPredictor.holdsAll(query, SearchPredictor.textOf(e)))
+                .toList(),
+          )
+        : _catalogSuggestions;
+    return SearchPredictor.predict(
+      query,
+      catalog: catalog,
+      history: storage.getHistory(),
+      favorites: storage.getFavorites(),
+      playlists: [
+        for (final playlist in storage.getPlaylists()) ...playlist.songs,
+      ],
+      recent: _recentSearches,
+    );
+  }
+
+  Future<void> _fetchSuggestions(String query) async {
+    final generation = ++_suggestGeneration;
+    final found = await YTMusicCatalogService.instance.suggestions(query);
+    if (!mounted || generation != _suggestGeneration) return;
+    if (_searchController.text.trim() != query || _hasSearched) return;
+    _catalogSuggestions = found;
+    _suggestedFor = query;
+    final predictions = _predict(query);
+    if (predictions.entities.isEmpty && found.isEmpty) {
+      // Nothing recognized (or the catalog did not answer): the full
+      // search says whether anything is there.
+      PlaybackLogService.instance.log('UI', 'search: nessun suggerimento per "$query", cerco');
+      await _performSearch(query);
+      return;
+    }
+    setState(() => _predictions = predictions);
+  }
+
+  /// A suggestion was opened: what was typed joins the recent searches.
+  Future<void> _rememberQuery() async {
+    final clean = _searchController.text.trim();
+    if (clean.isEmpty) return;
+    await StorageService.instance.addRecentSearch(clean);
+    if (!mounted) return;
+    setState(() => _recentSearches = StorageService.instance.getRecentSearches());
+  }
+
+  /// [text] goes in the field, to go on typing from it.
+  void _fillQuery(String text) {
+    final value = '$text ';
+    _searchController.value = TextEditingValue(
+      text: value,
+      selection: TextSelection.collapsed(offset: value.length),
+    );
+    _onQueryChanged(value);
+    _searchFocus.requestFocus();
   }
 
   /// Explicit search: adds the query to the recent-searches list.
@@ -209,7 +309,8 @@ class _SearchScreenState extends State<SearchScreen> {
   Future<void> _submitSearch(String query) async {
     final clean = query.trim();
     if (clean.isEmpty) return;
-    _debounce?.cancel();
+    _suggestDebounce?.cancel();
+    _suggestGeneration++;
     if (await _openLink(clean)) return;
     await StorageService.instance.addRecentSearch(clean);
     if (!mounted) return;
@@ -312,7 +413,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   void dispose() {
-    _debounce?.cancel();
+    _suggestDebounce?.cancel();
     _searchController.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -377,7 +478,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       PageSpacing.margin, AppSpacing.xs, PageSpacing.margin, 0),
                   child: _buildSearchField(cs),
                 ),
-                if (_hasResults) _buildResultFilters(),
+                if (_hasSearched && _hasResults) _buildResultFilters(),
                 const SizedBox(height: AppSpacing.sm),
                 Expanded(child: _buildBody()),
               ],
@@ -540,6 +641,10 @@ class _SearchScreenState extends State<SearchScreen> {
   int _bodySwitcher = 0;
 
   Widget _buildBody() {
+    if (!_hasSearched && _searchController.text.trim().isNotEmpty) {
+      _lastBody = 'predictions';
+      return _buildPredictions();
+    }
     final skeleton = _isSearching && _results.isEmpty;
     final body = skeleton ? 'skeleton' : (_hasResults ? 'results' : 'other');
     // Results giving way to the skeleton again: at once, as before.
@@ -762,6 +867,93 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
+  /// What is shown while a query is typed: the things it most likely
+  /// means (a tap opens or plays them), then the searches to complete it
+  /// into, then the full search.
+  Widget _buildPredictions() {
+    final typed = _searchController.text.trim();
+    final predictions = _predictions;
+    final entities = predictions.entities.take(6).toList();
+
+    return ValueListenableBuilder<(String?, bool)>(
+      valueListenable: widget.audioHandler.playbackIndicator,
+      builder: (context, indicator, _) {
+        final currentId = indicator.$2 ? indicator.$1 : null;
+        return ListView(
+          key: const ValueKey('predictions'),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.only(top: AppSpacing.xs, bottom: BarSizes.bottomInset),
+          children: [
+            for (final entity in entities) _buildEntity(entity, currentId),
+            for (final (text, mine) in predictions.queries)
+              _QueryTile(
+                text: text,
+                typed: typed,
+                icon: mine ? AppIcons.history : AppIcons.search,
+                onTap: () {
+                  PlaybackLogService.instance.log('UI', 'search: suggerimento "$text"');
+                  _searchController.text = text;
+                  _submitSearch(text);
+                },
+                onFill: () => _fillQuery(text),
+              ),
+            _QueryTile(
+              text: 'Tutti i risultati per “$typed”',
+              typed: '',
+              icon: AppIcons.search,
+              onTap: () => _submitSearch(typed),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildEntity(SearchEntity entity, String? currentId) {
+    switch (entity) {
+      case SongEntity(:final song, :final isVideo):
+        return SongTile(
+          key: ValueKey(entity.key),
+          song: song,
+          isPlaying: currentId == song.id,
+          onTap: () {
+            PlaybackLogService.instance.log(
+                'UI', 'search: predizione brano "${song.title}"${isVideo ? ' (video)' : ''}');
+            unawaited(_rememberQuery());
+            unawaited(widget.audioHandler.startRadio(song));
+            PlayerSheet.showOnPlay(context, widget.audioHandler);
+          },
+        );
+      case ArtistEntity(:final artist):
+        return _ResultTile(
+          key: ValueKey(entity.key),
+          title: artist.name,
+          subtitle: artist.audience.isEmpty ? 'Artista' : 'Artista • ${artist.audience}',
+          coverUrl: artist.imageUrl,
+          icon: AppIcons.artist,
+          round: true,
+          onTap: () {
+            PlaybackLogService.instance.log('UI', 'search: predizione artista "${artist.name}"');
+            unawaited(_rememberQuery());
+            ArtistScreen.open(context, widget.audioHandler, artist: artist);
+          },
+        );
+      case AlbumEntity(:final album):
+        return _ResultTile(
+          key: ValueKey(entity.key),
+          title: album.title,
+          subtitle: [album.caption, if (album.artist.isNotEmpty) album.artist].join(' • '),
+          coverUrl: album.coverUrl,
+          icon: AppIcons.album,
+          onTap: () {
+            PlaybackLogService.instance.log('UI', 'search: predizione album "${album.title}"');
+            unawaited(_rememberQuery());
+            AlbumScreen.open(context, widget.audioHandler, album);
+          },
+        );
+    }
+  }
+
   /// No results, or the browse view before a search.
   Widget _buildOtherBody() {
     if (_hasSearched) {
@@ -945,6 +1137,7 @@ class _SearchScreenState extends State<SearchScreen> {
 /// playlist.
 class _ResultTile extends StatelessWidget {
   const _ResultTile({
+    super.key,
     required this.title,
     required this.subtitle,
     required this.coverUrl,
@@ -997,6 +1190,76 @@ class _ResultTile extends StatelessWidget {
             ),
             Icon(AppIcons.chevronRight, color: cs.onSurfaceVariant, size: 22),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Row of a search to complete the query into: what was typed is plain,
+/// what the suggestion adds is bold. The arrow puts it in the field
+/// without searching, to go on typing.
+class _QueryTile extends StatelessWidget {
+  const _QueryTile({
+    required this.text,
+    required this.typed,
+    required this.icon,
+    required this.onTap,
+    this.onFill,
+  });
+
+  final String text;
+  final String typed;
+  final IconData icon;
+  final VoidCallback onTap;
+  final VoidCallback? onFill;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final base = ElementScale.scaled(AppText.tileTitle(cs),
+        ElementScale.of(AppSettings.instance.textSongTitle));
+    final plain = base.copyWith(fontWeight: FontWeight.w400, color: cs.onSurfaceVariant);
+    final strong = base.copyWith(fontWeight: FontWeight.w700);
+    final begins = typed.isNotEmpty &&
+        text.length >= typed.length &&
+        text.toLowerCase().startsWith(typed.toLowerCase());
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.only(left: PageSpacing.margin, right: AppSpacing.xs),
+        child: SizedBox(
+          height: 48,
+          child: Row(
+            children: [
+              SizedBox(
+                width: 50,
+                child: Icon(icon, color: cs.onSurfaceVariant, size: 22),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text.rich(
+                  begins
+                      ? TextSpan(children: [
+                          TextSpan(text: text.substring(0, typed.length), style: plain),
+                          TextSpan(text: text.substring(typed.length), style: strong),
+                        ])
+                      : TextSpan(text: text, style: strong),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (onFill != null)
+                IconButton(
+                  tooltip: 'Completa la ricerca',
+                  icon: Icon(AppIcons.fillQuery, color: cs.onSurfaceVariant, size: 20),
+                  onPressed: onFill,
+                )
+              else
+                const SizedBox(width: 48),
+            ],
+          ),
         ),
       ),
     );
