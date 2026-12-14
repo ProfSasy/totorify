@@ -174,6 +174,25 @@ void main() {
     });
   });
 
+  test('predict: the library first, the catalog after, past searches as completions', () {
+    final library = LibraryIndex.of(
+      history: [track('STELLE', 'Geolier', id: 'mine')],
+      favorites: const [],
+    );
+    final out = SearchPredictor.predict(
+      'stel',
+      catalog: CatalogSuggestions(
+        queries: const ['stelle geolier', 'stella stellina'],
+        entities: [song('Stella stellina', 'Ermal Meta')],
+      ),
+      library: library,
+      recent: const ['stelle cadenti'],
+    );
+    expect(out.entities.map(nameOf), ['STELLE', 'Stella stellina']);
+    expect(out.queries.first, ('stelle cadenti', true));
+    expect(library.topArtists, ['Geolier']);
+  });
+
   test('top artists: most listened first, saved songs weigh more', () {
     final top = SearchPredictor.topArtists(
       [track('a', 'Anna'), track('b', 'Anna'), track('f', 'Anna'), track('c', 'Lazza'), track('g', 'Lazza')],

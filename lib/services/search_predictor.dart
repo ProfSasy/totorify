@@ -57,10 +57,11 @@ class SearchPredictor {
 
   /// How well [text] answers [query], from 0 to 1: the share of the query
   /// words it holds, with a bonus when it begins with what was typed.
-  static double relevance(String query, String text) {
-    final q = words(query);
+  static double relevance(String query, String text) =>
+      _relevance(words(query), words(text));
+
+  static double _relevance(List<String> q, List<String> t) {
     if (q.isEmpty) return 0;
-    final t = words(text);
     var score = _matched(q, t) / q.length;
     final typed = q.join(' ');
     final whole = t.join(' ');
@@ -135,30 +136,9 @@ class SearchPredictor {
     required List<Song> favorites,
     List<Song> playlists = const [],
     int limit = maxFromLibrary,
-  }) {
-    if (words(query).isEmpty) return const [];
-    final scored = <String, (Song, double)>{};
-    void consider(Song song, double bonus) {
-      final text = '${song.title} ${song.artist}';
-      if (!holdsAll(query, text)) return;
-      final score = relevance(query, song.title) * 2 + relevance(query, text) + bonus;
-      final previous = scored[song.id];
-      if (previous == null || previous.$2 < score) scored[song.id] = (song, score);
-    }
-
-    for (var i = 0; i < history.length; i++) {
-      // The latest plays a little ahead of the older ones.
-      consider(history[i], 0.6 * (1 - i / history.length));
-    }
-    for (final song in favorites) {
-      consider(song, 0.8);
-    }
-    for (final song in playlists) {
-      consider(song, 0.3);
-    }
-    final ranked = scored.values.toList()..sort((a, b) => b.$2.compareTo(a.$2));
-    return [for (final (song, _) in ranked.take(limit)) SongEntity(song, fromLibrary: true)];
-  }
+  }) =>
+      LibraryIndex.of(history: history, favorites: favorites, playlists: playlists)
+          .match(query, limit: limit);
 
   // Versions nobody looks for unless they name them.
   static final RegExp _otherVersion = RegExp(
@@ -299,26 +279,93 @@ class SearchPredictor {
   static SearchPredictions predict(
     String query, {
     CatalogSuggestions catalog = const CatalogSuggestions(),
-    List<Song> history = const [],
-    List<Song> favorites = const [],
-    List<Song> playlists = const [],
+    LibraryIndex? library,
     List<String> recent = const [],
   }) {
-    final library = fromLibrary(
-      query,
-      history: history,
-      favorites: favorites,
-      playlists: playlists,
-    );
+    final index = library ?? LibraryIndex.empty;
     return SearchPredictions(
       entities: rank(
         query,
         catalog.entities,
-        library: library,
-        affinity: artistAffinity(history, favorites),
-        knownSongIds: {for (final s in favorites) s.id, for (final s in history) s.id},
+        library: index.match(query),
+        affinity: index.affinity,
+        knownSongIds: index.knownIds,
       ),
       queries: completions(query, catalog.queries, recent: recent),
     );
+  }
+}
+
+/// The library made ready to be searched at every key: the words of every
+/// song worked out once, and how much the user listens to each artist.
+/// Built again only when the history, the saved songs or the playlists
+/// change.
+class LibraryIndex {
+  LibraryIndex._(this._entries, this.affinity, this.knownIds, this.topArtists);
+
+  static final LibraryIndex empty = LibraryIndex._(const [], const {}, const {}, const []);
+
+  /// (song, words of its title, words of title and artist, head start).
+  final List<(Song, List<String>, List<String>, double)> _entries;
+
+  /// How much the user listens to each artist (`SearchPredictor.artistAffinity`).
+  final Map<String, int> affinity;
+
+  /// Songs played or saved.
+  final Set<String> knownIds;
+
+  /// The artists the user listens to most, most first.
+  final List<String> topArtists;
+
+  factory LibraryIndex.of({
+    required List<Song> history,
+    required List<Song> favorites,
+    List<Song> playlists = const [],
+  }) {
+    final best = <String, (Song, double)>{};
+    void add(Song song, double bonus) {
+      final previous = best[song.id];
+      if (previous == null || previous.$2 < bonus) best[song.id] = (song, bonus);
+    }
+
+    for (var i = 0; i < history.length; i++) {
+      // The latest plays a little ahead of the older ones.
+      add(history[i], 0.6 * (1 - i / history.length));
+    }
+    for (final song in favorites) {
+      add(song, 0.8);
+    }
+    for (final song in playlists) {
+      add(song, 0.3);
+    }
+    return LibraryIndex._(
+      [
+        for (final (song, bonus) in best.values)
+          (
+            song,
+            SearchPredictor.words(song.title),
+            SearchPredictor.words('${song.title} ${song.artist}'),
+            bonus,
+          ),
+      ],
+      SearchPredictor.artistAffinity(history, favorites),
+      {for (final s in favorites) s.id, for (final s in history) s.id},
+      SearchPredictor.topArtists(history, favorites),
+    );
+  }
+
+  /// Songs holding every word of [query], the best answer first.
+  List<SongEntity> match(String query, {int limit = SearchPredictor.maxFromLibrary}) {
+    final q = SearchPredictor.words(query);
+    if (q.isEmpty || _entries.isEmpty) return const [];
+    final scored = <(Song, double)>[];
+    for (final (song, title, all, bonus) in _entries) {
+      if (SearchPredictor._matched(q, all) != q.length) continue;
+      final score =
+          SearchPredictor._relevance(q, title) * 2 + SearchPredictor._relevance(q, all) + bonus;
+      scored.add((song, score));
+    }
+    scored.sort((a, b) => b.$2.compareTo(a.$2));
+    return [for (final (song, _) in scored.take(limit)) SongEntity(song, fromLibrary: true)];
   }
 }

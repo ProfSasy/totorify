@@ -76,6 +76,37 @@ class _SearchScreenState extends State<SearchScreen> {
   String _suggestedFor = '';
   Timer? _suggestDebounce;
   int _suggestGeneration = 0;
+  // The request whose answer is shown: an older one arriving late is not.
+  int _shownSuggestGeneration = 0;
+
+  // The library made ready for the predictions, and the lists it was made
+  // from: each change of them publishes a new list.
+  LibraryIndex? _libraryIndex;
+  List<Song>? _indexedHistory;
+  List<Song>? _indexedFavorites;
+  List<Playlist>? _indexedPlaylists;
+
+  LibraryIndex get _library {
+    final storage = StorageService.instance;
+    final history = storage.getHistory();
+    final favorites = storage.getFavorites();
+    final playlists = storage.getPlaylists();
+    final index = _libraryIndex;
+    if (index != null &&
+        identical(history, _indexedHistory) &&
+        identical(favorites, _indexedFavorites) &&
+        identical(playlists, _indexedPlaylists)) {
+      return index;
+    }
+    _indexedHistory = history;
+    _indexedFavorites = favorites;
+    _indexedPlaylists = playlists;
+    return _libraryIndex = LibraryIndex.of(
+      history: history,
+      favorites: favorites,
+      playlists: [for (final playlist in playlists) ...playlist.songs],
+    );
+  }
 
   /// Ideas before a search when the history says nothing yet.
   static const List<String> _defaultQueries = [
@@ -98,8 +129,7 @@ class _SearchScreenState extends State<SearchScreen> {
   /// Ideas before a search: the artists the user listens to most, then a
   /// few of the moment to fill the row.
   List<String> get _suggestedQueries {
-    final storage = StorageService.instance;
-    final mine = SearchPredictor.topArtists(storage.getHistory(), storage.getFavorites(), limit: 6);
+    final mine = _library.topArtists.take(6).toList();
     final seen = {for (final name in mine) name.toLowerCase()};
     return [
       ...mine,
@@ -145,7 +175,6 @@ class _SearchScreenState extends State<SearchScreen> {
   /// with a word keeps the list steady, a new word does not show the old
   /// things.
   SearchPredictions _predict(String query) {
-    final storage = StorageService.instance;
     final stale = _suggestedFor != query;
     final catalog = stale
         ? CatalogSuggestions(
@@ -160,24 +189,28 @@ class _SearchScreenState extends State<SearchScreen> {
     return SearchPredictor.predict(
       query,
       catalog: catalog,
-      history: storage.getHistory(),
-      favorites: storage.getFavorites(),
-      playlists: [
-        for (final playlist in storage.getPlaylists()) ...playlist.songs,
-      ],
+      library: _library,
       recent: _recentSearches,
     );
   }
 
+  /// Asks the catalog about [query]. While the user keeps typing, the
+  /// answer usually lands when the field already holds a letter or two
+  /// more: it is shown all the same, trimmed to what still fits, so the
+  /// list follows the typing instead of waiting for a pause.
   Future<void> _fetchSuggestions(String query) async {
     final generation = ++_suggestGeneration;
     final found = await YTMusicCatalogService.instance.suggestions(query);
-    if (!mounted || generation != _suggestGeneration) return;
-    if (_searchController.text.trim() != query || _hasSearched) return;
+    if (!mounted || _hasSearched || generation <= _shownSuggestGeneration) return;
+    final current = _searchController.text.trim();
+    final typedNow = SearchPredictor.words(current).join(' ');
+    final asked = SearchPredictor.words(query).join(' ');
+    if (typedNow.isEmpty || !typedNow.startsWith(asked)) return;
+    _shownSuggestGeneration = generation;
     _catalogSuggestions = found;
     _suggestedFor = query;
-    final predictions = _predict(query);
-    if (predictions.entities.isEmpty && found.isEmpty) {
+    final predictions = _predict(current);
+    if (current == query && predictions.entities.isEmpty && found.isEmpty) {
       // Nothing recognized (or the catalog did not answer): the full
       // search says whether anything is there.
       PlaybackLogService.instance.log('UI', 'search: nessun suggerimento per "$query", cerco');
@@ -187,9 +220,10 @@ class _SearchScreenState extends State<SearchScreen> {
     setState(() => _predictions = predictions);
   }
 
-  /// A suggestion was opened: what was typed joins the recent searches.
-  Future<void> _rememberQuery() async {
-    final clean = _searchController.text.trim();
+  /// A prediction was opened: its name joins the recent searches (not the
+  /// half word typed to find it).
+  Future<void> _rememberQuery(String name) async {
+    final clean = name.trim();
     if (clean.isEmpty) return;
     await StorageService.instance.addRecentSearch(clean);
     if (!mounted) return;
@@ -919,7 +953,8 @@ class _SearchScreenState extends State<SearchScreen> {
           onTap: () {
             PlaybackLogService.instance.log(
                 'UI', 'search: predizione brano "${song.title}"${isVideo ? ' (video)' : ''}');
-            unawaited(_rememberQuery());
+            unawaited(_rememberQuery(
+                '${song.title} ${song.artist.split(',').first.trim()}'));
             unawaited(widget.audioHandler.startRadio(song));
             PlayerSheet.showOnPlay(context, widget.audioHandler);
           },
@@ -934,7 +969,7 @@ class _SearchScreenState extends State<SearchScreen> {
           round: true,
           onTap: () {
             PlaybackLogService.instance.log('UI', 'search: predizione artista "${artist.name}"');
-            unawaited(_rememberQuery());
+            unawaited(_rememberQuery(artist.name));
             ArtistScreen.open(context, widget.audioHandler, artist: artist);
           },
         );
@@ -947,7 +982,7 @@ class _SearchScreenState extends State<SearchScreen> {
           icon: AppIcons.album,
           onTap: () {
             PlaybackLogService.instance.log('UI', 'search: predizione album "${album.title}"');
-            unawaited(_rememberQuery());
+            unawaited(_rememberQuery(album.title));
             AlbumScreen.open(context, widget.audioHandler, album);
           },
         );
