@@ -83,6 +83,7 @@ class WidePlayButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
+      onTap: onPressed,
       excludeSemantics: true,
       child: BounceButton(
         scaleDown: 0.96,

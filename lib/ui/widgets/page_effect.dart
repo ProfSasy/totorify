@@ -27,7 +27,7 @@ class _PixelSnow extends StatefulWidget {
   State<_PixelSnow> createState() => _PixelSnowState();
 }
 
-class _PixelSnowState extends State<_PixelSnow> {
+class _PixelSnowState extends State<_PixelSnow> with WidgetsBindingObserver {
   // Its own slow beat instead of a ticker: pixels that drift need no more,
   // and the screen is not kept awake at its full rate for them.
   static const Duration _beat = Duration(milliseconds: 50);
@@ -36,10 +36,27 @@ class _PixelSnowState extends State<_PixelSnow> {
   Timer? _timer;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Still for who asked iOS for less motion, and in a tab not on screen.
-    final moves = TickerMode.valuesOf(context).enabled && !MediaQuery.disableAnimationsOf(context);
+    _follow();
+  }
+
+  @override
+  void didChangeAccessibilityFeatures() => _follow();
+
+  /// Still for who asked for less motion, and in a tab not on screen. The
+  /// "Reduce Motion" of iOS is a flag of its own, not in the [MediaQuery].
+  void _follow() {
+    final features = WidgetsBinding.instance.platformDispatcher.accessibilityFeatures;
+    final moves = TickerMode.valuesOf(context).enabled &&
+        !features.reduceMotion &&
+        !features.disableAnimations;
     if (!moves) {
       _timer?.cancel();
       _timer = null;
@@ -57,6 +74,7 @@ class _PixelSnowState extends State<_PixelSnow> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _seconds.dispose();
     super.dispose();

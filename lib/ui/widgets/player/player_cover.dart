@@ -89,8 +89,8 @@ class PlayerCover extends StatelessWidget {
                             if (style == glowing)
                               BoxShadow(
                                 color: palette.accent.withValues(alpha: 0.42),
-                                blurRadius: 44,
-                                spreadRadius: 2,
+                                blurRadius: 30,
+                                spreadRadius: 1,
                               )
                             else
                             BoxShadow(

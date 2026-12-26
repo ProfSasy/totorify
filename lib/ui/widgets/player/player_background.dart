@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_ambience.dart';
 import '../../theme/app_tokens.dart';
 import '../app_cover.dart';
+import 'player_style.dart';
 
 /// The cover of the song, blurred and darkened, behind the whole player.
 class BlurredCover extends StatelessWidget {
@@ -70,12 +71,16 @@ class FullBleedCover extends StatelessWidget {
               key: ValueKey(url),
               position: DecorationPosition.foreground,
               // The clock and the header stay readable on a light cover.
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0x99000000), Color(0x00000000)],
-                  stops: [0.0, 0.34],
+                  colors: [
+                    PlayerStyle.shade.withValues(alpha: 0.62),
+                    PlayerStyle.shade.withValues(alpha: 0.54),
+                    PlayerStyle.shade.withValues(alpha: 0),
+                  ],
+                  stops: const [0.0, 0.2, 0.4],
                 ),
               ),
               child: Image(

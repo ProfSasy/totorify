@@ -61,6 +61,7 @@ class HomeHero extends StatelessWidget {
                 Semantics(
                   button: true,
                   label: 'Riproduci ${song.title}',
+                  onTap: onPlay,
                   excludeSemantics: true,
                   child: BounceButton(
                     onPressed: onPlay,
@@ -118,8 +119,16 @@ class MeltingPicture extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [dim.withValues(alpha: 0.55), dim.withValues(alpha: 0)],
-              stops: const [0.0, 0.34],
+              // Also on a white cover: dark behind the whole top bar, and
+              // again behind the text at the bottom.
+              colors: [
+                dim.withValues(alpha: 0.66),
+                dim.withValues(alpha: 0.56),
+                dim.withValues(alpha: 0),
+                dim.withValues(alpha: 0),
+                dim.withValues(alpha: 0.72),
+              ],
+              stops: const [0.0, 0.24, 0.42, 0.46, 0.74],
             ),
           ),
           child: url.isEmpty
