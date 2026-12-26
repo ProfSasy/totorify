@@ -50,6 +50,15 @@ class HomeSettingsScreen extends StatelessWidget {
           title: 'Home',
           children: [
             SettingsSection(
+              children: [
+                SettingSwitch(
+                  setting: AppSettings.instance.homeHero,
+                  title: 'Brano in evidenza',
+                  subtitle: 'In cima, a tutta larghezza: quello che ascolti di più',
+                ),
+              ],
+            ),
+            SettingsSection(
               title: 'Sezioni',
               footer: 'Trascina una riga dalla maniglia per spostarla. Una sezione compare '
                   'solo quando ha qualcosa da mostrare.',

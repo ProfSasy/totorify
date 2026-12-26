@@ -407,6 +407,7 @@ class _TotorifyAppState extends State<TotorifyApp> with WidgetsBindingObserver {
             tint: dynamicLevel == 2 ? palette?.surface : null,
             cornerScale: AppRadius.scales[settings.cornerStyle.value.clamp(0, 3)],
             titleScale: AppText.titleScales[settings.titleSize.value.clamp(0, 3)],
+            titleFamily: AppText.titleFamilies[settings.titleFont.value.clamp(0, 1)],
             density: settings.uiDensity.value,
             background: chosen(settings.colorBackground),
             surfaceColor: chosen(settings.colorSurface),

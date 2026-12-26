@@ -129,6 +129,23 @@ void main() {
       expect(AppRadius.cover, BorderRadius.circular(AppRadius.xs));
     });
 
+    test('the titles can have a font of their own, and the rest keeps the one of the app', () {
+      final theme = AppTheme.getTheme(fontFamily: 'Georgia', titleFamily: AppText.dotFamily);
+      expect(theme.textTheme.titleLarge!.fontFamily, AppText.dotFamily);
+      expect(theme.appBarTheme.titleTextStyle!.fontFamily, AppText.dotFamily);
+      expect(theme.textTheme.bodyMedium!.fontFamily, 'Georgia');
+      // A tab with colors of its own keeps it.
+      final tab = AppTheme.forScreen(theme, background: const Color(0xFF102030));
+      expect(tab.textTheme.titleLarge!.fontFamily, AppText.dotFamily);
+      expect(tab.extension<ThemeRecipe>()!.titleFamily, AppText.dotFamily);
+
+      final plain = AppTheme.getTheme();
+      expect(AppText.titleFamily, isNull);
+      expect(plain.extension<ThemeRecipe>(), isNot(theme.extension<ThemeRecipe>()));
+      const style = TextStyle(fontSize: 20, letterSpacing: -1);
+      expect(AppText.titled(style), same(style));
+    });
+
     test('square corners are square, and a theme with other corners is another theme', () {
       final square = AppTheme.getTheme(cornerScale: AppRadius.scales[0]);
       expect(AppRadius.cover, BorderRadius.zero);

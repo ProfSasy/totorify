@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +19,7 @@ import '../theme/element_scale.dart';
 import 'app_cover.dart';
 import 'devices_sheet.dart';
 import 'favorite_button.dart';
+import 'glass.dart';
 import 'player_sheet.dart';
 
 /// The bar of what is playing, above the tab bar. It wears the color of the
@@ -86,6 +89,13 @@ class _MiniPlayerBody extends StatelessWidget {
   // the theme when it is drawn in the theme's colors. Set as it is built.
   static Color _ink = Colors.white;
 
+  /// The faint disc a button of the pill stands on.
+  static BoxDecoration _disc(double alpha) => BoxDecoration(
+        shape: BoxShape.circle,
+        color: _ink.withValues(alpha: alpha * 0.6),
+        border: Border.all(color: _ink.withValues(alpha: alpha)),
+      );
+
   void _open(BuildContext context) {
     PlaybackLogService.instance.log('UI', 'mini player: apri');
     PlayerSheet.show(context, audioHandler);
@@ -106,6 +116,41 @@ class _MiniPlayerBody extends StatelessWidget {
           ),
         );
 
+  /// The surface of the bar, or the glass of the pill.
+  static Widget _frame({required bool pill, required Color surface, required Widget child}) {
+    if (pill) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        child: Glass(
+          // Enough tint for the text to be read over a white cover.
+          color: surface.withValues(alpha: 0.82),
+          line: _ink,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          duration: AppMotion.ambience,
+          child: child,
+        ),
+      );
+    }
+    return AnimatedContainer(
+      duration: AppMotion.ambience,
+      curve: Curves.easeOut,
+      margin: const EdgeInsets.fromLTRB(AppSpacing.sm, 0, AppSpacing.sm, 6),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: AppRadius.floating,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.45),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -119,6 +164,7 @@ class _MiniPlayerBody extends StatelessWidget {
     final level = look.miniPlayerHeight.value;
     final row = BarSizes.miniRowAt(level);
     final box = BarSizes.miniButtonBoxAt(level);
+    final pill = look.miniPlayerShape.value == 1;
     // Always dark enough for its white text, whatever it takes its color
     // from: the cover, a neutral surface, or the color of the app.
     final themed = look.miniPlayerStyle.value == 3;
@@ -156,22 +202,9 @@ class _MiniPlayerBody extends StatelessWidget {
           audioHandler.skipToPrevious();
         }
       },
-      child: AnimatedContainer(
-        duration: AppMotion.ambience,
-        curve: Curves.easeOut,
-        margin: const EdgeInsets.fromLTRB(AppSpacing.sm, 0, AppSpacing.sm, 6),
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: surface,
-          borderRadius: AppRadius.floating,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.45),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
+      child: _frame(
+        pill: pill,
+        surface: surface,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -179,12 +212,21 @@ class _MiniPlayerBody extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(
                 AppSpacing.sm,
                 BarSizes.miniTopAt(level),
-                2,
-                BarSizes.miniBottomAt(level),
+                pill ? AppSpacing.sm : 2,
+                pill ? BarSizes.miniTopAt(level) : BarSizes.miniBottomAt(level),
               ),
               child: Row(
                 children: [
-                  AppCover(url: mediaItem.artUri?.toString(), size: row),
+                  if (pill)
+                    _RingCover(
+                      audioHandler: audioHandler,
+                      mediaItem: mediaItem,
+                      size: row + 6,
+                      color: palette.accent,
+                      showProgress: look.miniShowProgress.value,
+                    )
+                  else
+                    AppCover(url: mediaItem.artUri?.toString(), size: row),
                   const SizedBox(width: 10),
 
                   // ── Title & Artist (marquee on overflow) ─────────────────
@@ -285,6 +327,7 @@ class _MiniPlayerBody extends StatelessWidget {
                   if (!hidden.contains(MiniPlayerButtons.previous))
                   _SkipButton(
                     height: row,
+                    round: pill,
                     tooltip: 'Brano precedente',
                     icon: AppIcons.previous,
                     onPressed: () {
@@ -294,9 +337,11 @@ class _MiniPlayerBody extends StatelessWidget {
                   ),
 
                   // ── Play / Pause ──────────────────────────────────────────
-                  SizedBox(
-                    width: 44,
-                    height: row,
+                  Container(
+                    width: pill ? row + 2 : 44,
+                    height: pill ? row + 2 : row,
+                    margin: EdgeInsets.symmetric(horizontal: pill ? 6 : 0),
+                    decoration: pill ? _disc(0.18) : null,
                     child: AnimatedSwitcher(
                       duration: AppMotion.fast,
                       child: isLoading
@@ -328,7 +373,7 @@ class _MiniPlayerBody extends StatelessWidget {
                                 isPlaying ? AppIcons.pause : AppIcons.play,
                                 key: ValueKey<bool>(isPlaying),
                                 color: _ink,
-                                size: BarSizes.miniPlayIconAt(level),
+                                size: BarSizes.miniPlayIconAt(level) - (pill ? 4 : 0),
                               ),
                             ),
                           ),
@@ -337,6 +382,7 @@ class _MiniPlayerBody extends StatelessWidget {
                   if (!hidden.contains(MiniPlayerButtons.next))
                   _SkipButton(
                     height: row,
+                    round: pill,
                     tooltip: 'Brano successivo',
                     icon: AppIcons.next,
                     onPressed: () {
@@ -347,7 +393,9 @@ class _MiniPlayerBody extends StatelessWidget {
                 ],
               ),
             ),
-            if (look.miniShowProgress.value)
+            if (pill)
+              const SizedBox.shrink()
+            else if (look.miniShowProgress.value)
               _ProgressBar(audioHandler: audioHandler, mediaItem: mediaItem)
             else
               const SizedBox(height: 2),
@@ -362,21 +410,26 @@ class _MiniPlayerBody extends StatelessWidget {
 class _SkipButton extends StatelessWidget {
   const _SkipButton({
     required this.height,
+    required this.round,
     required this.tooltip,
     required this.icon,
     required this.onPressed,
   });
 
   final double height;
+
+  /// On a disc of its own, in the pill.
+  final bool round;
   final String tooltip;
   final IconData icon;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 36,
-      height: height,
+    return Container(
+      width: round ? height - 4 : 36,
+      height: round ? height - 4 : height,
+      decoration: round ? _MiniPlayerBody._disc(0.12) : null,
       child: IconButton(
         padding: EdgeInsets.zero,
         tooltip: tooltip,
@@ -384,10 +437,83 @@ class _SkipButton extends StatelessWidget {
           HapticFeedback.selectionClick();
           onPressed();
         },
-        icon: Icon(icon, color: _MiniPlayerBody._ink, size: 26),
+        icon: Icon(icon, color: _MiniPlayerBody._ink, size: round ? 21 : 26),
       ),
     );
   }
+}
+
+/// The round cover of the pill, with the progress of the song around it.
+class _RingCover extends StatelessWidget {
+  const _RingCover({
+    required this.audioHandler,
+    required this.mediaItem,
+    required this.size,
+    required this.color,
+    required this.showProgress,
+  });
+
+  final AudioPlayerHandler audioHandler;
+  final MediaItem mediaItem;
+  final double size;
+  final Color color;
+  final bool showProgress;
+
+  @override
+  Widget build(BuildContext context) {
+    final cover = Center(
+      child: AppCover(url: mediaItem.artUri?.toString(), size: size - 8, circle: true),
+    );
+    if (!showProgress) return SizedBox.square(dimension: size, child: cover);
+    final published = mediaItem.duration ?? Duration.zero;
+    final total = published > Duration.zero
+        ? published
+        : (audioHandler.currentSong?.duration ?? Duration.zero);
+    return SizedBox.square(
+      dimension: size,
+      child: ValueListenableBuilder<Duration>(
+        valueListenable: audioHandler.positionNotifier,
+        child: cover,
+        builder: (context, position, child) => CustomPaint(
+          painter: _RingPainter(
+            progress: total.inMilliseconds > 0
+                ? (position.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0)
+                : 0.0,
+            color: color,
+            track: _MiniPlayerBody._ink.withValues(alpha: 0.18),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  const _RingPainter({required this.progress, required this.color, required this.track});
+
+  final double progress;
+  final Color color;
+  final Color track;
+
+  static const double _width = 2.5;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _width
+      ..strokeCap = StrokeCap.round;
+    final rect = (Offset.zero & size).deflate(_width / 2);
+    canvas.drawOval(rect, paint..color = track);
+    if (progress > 0) {
+      canvas.drawArc(rect, -math.pi / 2, 2 * math.pi * progress, false, paint..color = color);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.progress != progress || old.color != color || old.track != track;
 }
 
 /// Isolated progress bar widget — rebuilds only on position/duration changes.

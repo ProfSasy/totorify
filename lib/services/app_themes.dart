@@ -133,6 +133,32 @@ class AppThemes {
         'list_density': 0,
       },
     ),
+    // After YumaPlayer: glass, titles in dots, the colors of the cover
+    // everywhere.
+    AppLook(
+      name: 'Yuma',
+      builtIn: true,
+      values: {
+        AppLook.accentKey: 0xFFFFB3C7,
+        AppLook.amoledKey: false,
+        'dynamic_color': 2,
+        'corner_style': 3,
+        'icon_style': 1,
+        'title_font': 1,
+        'page_effect': 1,
+        'home_hero': true,
+        'collection_header_style': 1,
+        'card_size': 2,
+        'nav_bar_style': 1,
+        'nav_active_style': 2,
+        'mini_player_shape': 1,
+        'mini_hidden_buttons': ['devices', 'favorite'],
+        'player_controls_style': 1,
+        'player_cover_style': 3,
+        'player_show_source': false,
+        'seek_bar_style': 4,
+      },
+    ),
   ];
 
   /// The looks the user saved, in the order they were saved.

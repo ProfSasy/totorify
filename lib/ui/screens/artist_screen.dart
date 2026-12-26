@@ -248,6 +248,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
 
   /// Height of the picture at the top of the page.
   double _heroHeight(BuildContext context) {
+    if (CollectionHeader.immersive) return CollectionHeader.pictureHeight(context);
     final size = MediaQuery.sizeOf(context);
     return math.min(size.width * 0.92, size.height * 0.44);
   }
@@ -482,12 +483,13 @@ class _ArtistScreenState extends State<ArtistScreen> {
               artist.name,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: AppText.display(colorScheme).copyWith(
+              textAlign: CollectionHeader.immersive ? TextAlign.center : TextAlign.start,
+              style: AppText.titled(AppText.display(colorScheme).copyWith(
                 fontSize: 42,
                 fontWeight: FontWeight.w900,
                 letterSpacing: -1.4,
                 height: 1.02,
-              ),
+              )),
             ),
           ),
         ],
@@ -504,81 +506,100 @@ class _ArtistScreenState extends State<ArtistScreen> {
     // Something to start from even when the catalog has no "popular" list.
     final playable = topSongs.isNotEmpty ? topSongs : _appearsOn;
 
+    final centred = CollectionHeader.immersive;
+
+    final follow = ValueListenableBuilder<List<Artist>>(
+      valueListenable: StorageService.instance.followedArtistsNotifier,
+      builder: (context, _, _) {
+        final following =
+            StorageService.instance.isFollowingArtist(artist.id);
+        return OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            foregroundColor:
+                following ? palette.accent : colorScheme.onSurface,
+            side: BorderSide(
+              color: following ? palette.accent : colorScheme.outline,
+            ),
+          ),
+          onPressed: () {
+            PlaybackLogService.instance.log(
+              'UI',
+              following
+                  ? 'artista: smetti di seguire "${artist.name}"'
+                  : 'artista: segui "${artist.name}"',
+            );
+            StorageService.instance.toggleFollowArtist(artist);
+          },
+          child: Text(following ? 'Segui già' : 'Segui'),
+        );
+      },
+    );
+    final shuffle = IconButton(
+      tooltip: 'Riproduzione casuale',
+      onPressed: playable.isEmpty
+          ? null
+          : () {
+              final shuffled = List<Song>.from(playable)..shuffle();
+              _play(shuffled.first, shuffled);
+            },
+      icon: Icon(AppIcons.shuffle,
+          size: centred ? 24 : 28, color: colorScheme.onSurfaceVariant),
+    );
+    final play = ValueListenableBuilder<(String?, bool)>(
+      valueListenable: widget.audioHandler.playbackIndicator,
+      builder: (context, indicator, _) {
+        final currentId = widget.audioHandler.currentSong?.id;
+        final isCurrent = currentId != null &&
+            playable.any((song) => song.id == currentId);
+        final playing = isCurrent && indicator.$2;
+        final VoidCallback? onPressed = playable.isEmpty
+              ? null
+              : () {
+                  if (playing) {
+                    widget.audioHandler.pause();
+                  } else if (isCurrent) {
+                    widget.audioHandler.play();
+                  } else {
+                    _play(playable.first, playable);
+                  }
+                };
+        return centred
+            ? WidePlayButton(
+                color: CollectionHeader.playColor(palette),
+                playing: playing,
+                onPressed: onPressed,
+              )
+            : PlayButton(color: palette.accent, playing: playing, onPressed: onPressed);
+      },
+    );
+
     return Padding(
       padding: EdgeInsets.fromLTRB(
           PageSpacing.margin, AppSpacing.xs, PageSpacing.margin, 0),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: centred ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         children: [
           if (artist.audience.isNotEmpty)
-            Text(artist.audience, style: AppText.tileSubtitle(colorScheme)),
-          const SizedBox(height: AppSpacing.sm),
+            centred
+                ? FactPill(artist.audience)
+                : Text(artist.audience, style: AppText.tileSubtitle(colorScheme)),
+          SizedBox(height: centred ? AppSpacing.lg : AppSpacing.sm),
           Row(
-            children: [
-              ValueListenableBuilder<List<Artist>>(
-                valueListenable: StorageService.instance.followedArtistsNotifier,
-                builder: (context, _, _) {
-                  final following =
-                      StorageService.instance.isFollowingArtist(artist.id);
-                  return OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor:
-                          following ? palette.accent : colorScheme.onSurface,
-                      side: BorderSide(
-                        color: following ? palette.accent : colorScheme.outline,
-                      ),
-                    ),
-                    onPressed: () {
-                      PlaybackLogService.instance.log(
-                        'UI',
-                        following
-                            ? 'artista: smetti di seguire "${artist.name}"'
-                            : 'artista: segui "${artist.name}"',
-                      );
-                      StorageService.instance.toggleFollowArtist(artist);
-                    },
-                    child: Text(following ? 'Segui già' : 'Segui'),
-                  );
-                },
-              ),
-              const Spacer(),
-              IconButton(
-                tooltip: 'Riproduzione casuale',
-                onPressed: playable.isEmpty
-                    ? null
-                    : () {
-                        final shuffled = List<Song>.from(playable)..shuffle();
-                        _play(shuffled.first, shuffled);
-                      },
-                icon: Icon(AppIcons.shuffle,
-                    size: 28, color: colorScheme.onSurfaceVariant),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              ValueListenableBuilder<(String?, bool)>(
-                valueListenable: widget.audioHandler.playbackIndicator,
-                builder: (context, indicator, _) {
-                  final currentId = widget.audioHandler.currentSong?.id;
-                  final isCurrent = currentId != null &&
-                      playable.any((song) => song.id == currentId);
-                  final playing = isCurrent && indicator.$2;
-                  return PlayButton(
-                    color: palette.accent,
-                    playing: playing,
-                    onPressed: playable.isEmpty
-                        ? null
-                        : () {
-                            if (playing) {
-                              widget.audioHandler.pause();
-                            } else if (isCurrent) {
-                              widget.audioHandler.play();
-                            } else {
-                              _play(playable.first, playable);
-                            }
-                          },
-                  );
-                },
-              ),
-            ],
+            children: centred
+                ? [
+                    RoundAction(child: shuffle),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(child: play),
+                    const SizedBox(width: AppSpacing.sm),
+                    follow,
+                  ]
+                : [
+                    follow,
+                    const Spacer(),
+                    shuffle,
+                    const SizedBox(width: AppSpacing.sm),
+                    play,
+                  ],
           ),
         ],
       ),

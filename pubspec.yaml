@@ -93,6 +93,14 @@ flutter:
   assets:
     - assets/images/
 
+  # The titles in dots (Aspetto > Carattere > Stile dei titoli): Doto, made
+  # proportional. Its license is beside it.
+  fonts:
+    - family: TotorifyDot
+      fonts:
+        - asset: assets/fonts/TotorifyDot.ttf
+          weight: 900
+
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
 

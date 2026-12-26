@@ -266,6 +266,15 @@ void main() {
       }
     });
 
+    test('the lists leave more room under them for a floating dock', () async {
+      await settings.navBarStyle.set(1);
+      expect(BarSizes.dock, isTrue);
+      expect(BarSizes.bottomInset, 176 + BarSizes.dockExtra);
+      await settings.navBarStyle.set(0);
+      expect(BarSizes.dock, isFalse);
+      expect(BarSizes.bottomInset, 176);
+    });
+
     test('the ready-made looks leave text and spacing as designed', () {
       final keys = {for (final setting in settings.elementLayout) setting.key};
       for (final look in AppThemes.builtIn) {

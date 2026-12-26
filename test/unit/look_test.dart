@@ -165,6 +165,24 @@ void main() {
       expect(designed.values[AppLook.amoledKey], isFalse);
     });
 
+    test('the options made for the Yuma look are off in the designed one', () {
+      final settings = AppSettings.instance;
+      final yuma = AppThemes.builtIn.firstWhere((look) => look.name == 'Yuma');
+      for (final setting in <Setting<Object?>>[
+        settings.titleFont,
+        settings.pageEffect,
+        settings.homeHero,
+        settings.collectionHeaderStyle,
+        settings.navBarStyle,
+        settings.miniPlayerShape,
+        settings.playerControlsStyle,
+      ]) {
+        expect(setting.fallback, anyOf(0, false), reason: setting.key);
+        expect(settings.appearance, contains(setting), reason: setting.key);
+        expect(yuma.values[setting.key], anyOf(1, true), reason: setting.key);
+      }
+    });
+
     test('every choice about the look is in the list the theme listens to, once', () {
       final keys = [for (final setting in AppSettings.instance.appearance) setting.key];
       expect(keys.toSet(), hasLength(keys.length));

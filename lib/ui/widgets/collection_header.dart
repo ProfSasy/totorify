@@ -8,6 +8,7 @@ import '../theme/app_ambience.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_tokens.dart';
 import '../theme/element_scale.dart';
+import 'home_hero.dart' show MeltingPicture;
 import 'top_bar.dart';
 
 /// Top of a collection page: the artwork over a wash of its own color,
@@ -20,7 +21,26 @@ class CollectionHeader extends StatelessWidget {
     required this.scrollOffset,
     required this.artwork,
     required this.child,
+    this.pictureUrl,
   });
+
+  /// Whether the pages open on their picture, edge to edge, with everything
+  /// centred under it (`AppSettings.collectionHeaderStyle`).
+  static bool get immersive => AppSettings.instance.collectionHeaderStyle.value == 1;
+
+  /// How tall that picture is.
+  static double pictureHeight(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    return math.min(size.width * 1.05, size.height * 0.5);
+  }
+
+  /// Where the top bar turns solid over that picture.
+  static double pictureReveal(BuildContext context) =>
+      pictureHeight(context) - TopBar.extent(context) - 56;
+
+  /// The muted color of the wide play button, from the picture.
+  static Color playColor(AmbientPalette palette) =>
+      Color.lerp(palette.surface, palette.accent, 0.35)!;
 
   /// Side of the artwork: large, but never so large that the title and the
   /// play button leave the first screen.
@@ -37,10 +57,14 @@ class CollectionHeader extends StatelessWidget {
   final Widget artwork;
   final Widget child;
 
+  /// The picture to open on instead of [artwork], when [immersive].
+  final String? pictureUrl;
+
   @override
   Widget build(BuildContext context) {
     final size = artworkSize(context);
     final wash = palette.washFor(Theme.of(context).colorScheme);
+    final picture = pictureUrl;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -68,6 +92,33 @@ class CollectionHeader extends StatelessWidget {
             ),
           ),
         ),
+        // Pulled down past its top, the picture grows and leaves no gap.
+        if (picture != null)
+          ValueListenableBuilder<double>(
+            valueListenable: scrollOffset,
+            builder: (context, offset, child) {
+              final pull = offset < 0 ? -offset : 0.0;
+              return Positioned(
+                top: -pull,
+                left: 0,
+                right: 0,
+                height: pictureHeight(context) + pull,
+                child: child!,
+              );
+            },
+            child: MeltingPicture(url: picture),
+          ),
+        if (picture != null)
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              PageSpacing.margin,
+              pictureHeight(context) - 84,
+              PageSpacing.margin,
+              AppSpacing.sm,
+            ),
+            child: child,
+          )
+        else
         Padding(
           // At the side margin of the page, in line with the songs below.
           padding: EdgeInsets.fromLTRB(
@@ -201,6 +252,51 @@ class CollectionTopBar extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// A small fact about a collection (how many songs, how long), in a pill.
+class FactPill extends StatelessWidget {
+  const FactPill(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: cs.surfaceDim.withValues(alpha: 0.45),
+        borderRadius: AppRadius.chip,
+        border: Border.all(color: cs.onSurface.withValues(alpha: 0.12)),
+      ),
+      child: Text(
+        text,
+        style: AppText.caption(cs).copyWith(color: cs.onSurface, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+/// A round button beside the wide play button.
+class RoundAction extends StatelessWidget {
+  const RoundAction({super.key, required this.child});
+
+  /// An [IconButton].
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: cs.surfaceDim.withValues(alpha: 0.45),
+        border: Border.all(color: cs.onSurface.withValues(alpha: 0.12)),
+      ),
+      child: SizedBox.square(dimension: 50, child: child),
     );
   }
 }

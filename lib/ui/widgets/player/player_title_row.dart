@@ -85,12 +85,12 @@ class PlayerTitleRow extends StatelessWidget {
                   mediaItem.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: AppText.titled(TextStyle(
                     fontSize: 22 * titleScale,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.5,
                     color: playerInk,
-                  ),
+                  )),
                 ),
                 const SizedBox(height: 2),
                 Row(

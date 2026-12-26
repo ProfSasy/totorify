@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import '../../../services/app_settings.dart';
+import '../../theme/app_ambience.dart';
 import '../../theme/app_tokens.dart';
 import '../app_cover.dart';
 import 'player_style.dart';
@@ -14,6 +15,7 @@ class PlayerCover extends StatelessWidget {
     required this.hasCanvas,
     required this.hasSwitch,
     required this.isPlaying,
+    required this.palette,
   });
 
   final MediaItem mediaItem;
@@ -24,6 +26,14 @@ class PlayerCover extends StatelessWidget {
   /// True when room is left for the Canvas / cover switch above the cover.
   final bool hasSwitch;
   final bool isPlaying;
+  final AmbientPalette palette;
+
+  /// The style with a glow of the cover's own color around it.
+  static const int glowing = 3;
+
+  /// The style with the cover edge to edge, which `PlayerSheet` draws
+  /// behind everything (`FullBleedCover`): here only its room is left.
+  static const int fullBleed = 4;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +44,7 @@ class PlayerCover extends StatelessWidget {
     );
   }
 
-  /// [style] is 0 as designed, 1 a disc, 2 smaller.
+  /// [style] is 0 as designed, 1 a disc, 2 smaller, or one of the above.
   Widget _cover(BuildContext context, int style) {
     final disc = style == 1;
     return AnimatedSwitcher(
@@ -43,13 +53,14 @@ class PlayerCover extends StatelessWidget {
         fit: StackFit.expand,
         children: [...previousChildren, ?currentChild],
       ),
-      child: hasCanvas
+      child: hasCanvas || style == fullBleed
         ? const SizedBox.expand(key: ValueKey('canvas_space'))
         : Padding(
             key: const ValueKey('cover_space'),
             padding: EdgeInsets.fromLTRB(
               AppSpacing.xl,
-              hasSwitch ? 46 : AppSpacing.sm,
+              // The glow needs room to fade under the header.
+              hasSwitch ? 46 : (style == glowing ? AppSpacing.xxl : AppSpacing.sm),
               AppSpacing.xl,
               AppSpacing.sm,
             ),
@@ -71,7 +82,17 @@ class PlayerCover extends StatelessWidget {
                         key: ValueKey('player_cover_${mediaItem.id}'),
                         decoration: BoxDecoration(
                           shape: disc ? BoxShape.circle : BoxShape.rectangle,
+                          borderRadius: style == glowing
+                              ? BorderRadius.circular(AppRadius.md * AppRadius.scale)
+                              : null,
                           boxShadow: [
+                            if (style == glowing)
+                              BoxShadow(
+                                color: palette.accent.withValues(alpha: 0.42),
+                                blurRadius: 44,
+                                spreadRadius: 2,
+                              )
+                            else
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.45),
                               blurRadius: 36,

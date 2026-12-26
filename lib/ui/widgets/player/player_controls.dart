@@ -6,6 +6,7 @@ import '../../../services/audio_handler.dart';
 import '../../../services/playback_log_service.dart';
 import '../../theme/app_ambience.dart';
 import '../../theme/app_icons.dart';
+import '../../theme/app_theme.dart';
 import '../play_button.dart';
 import 'player_style.dart';
 
@@ -39,7 +40,29 @@ class PlayerTransportControls extends StatelessWidget {
     );
   }
 
+  /// Previous, play and next as they are, or held in a capsule of glass.
+  List<Widget> _transport(bool capsule, List<Widget> buttons) => !capsule
+      ? buttons
+      : [
+          Flexible(
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 264),
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: playerInk.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: playerInk.withValues(alpha: 0.12)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: buttons,
+              ),
+            ),
+          ),
+        ];
+
   Widget _row(BuildContext context, bool showModes) {
+    final capsule = AppSettings.instance.playerControlsStyle.value == 1;
     return Row(
       mainAxisAlignment:
           showModes ? MainAxisAlignment.spaceBetween : MainAxisAlignment.spaceEvenly,
@@ -77,6 +100,7 @@ class PlayerTransportControls extends StatelessWidget {
             );
           },
         ),
+        ..._transport(capsule, [
         IconButton(
           tooltip: 'Brano precedente',
           iconSize: 44,
@@ -90,8 +114,9 @@ class PlayerTransportControls extends StatelessWidget {
         ),
         // White with a dark icon, as Spotify's: the colour of
         // the song stays on the background.
+        // In the capsule it wears a pastel of the cover instead.
         PlayButton(
-          color: playerInk,
+          color: capsule ? AppTheme.lift(palette.accent, 0.5) : playerInk,
           size: 68,
           playing: isPlaying,
           loading: isLoading,
@@ -115,6 +140,7 @@ class PlayerTransportControls extends StatelessWidget {
           },
           icon: Icon(AppIcons.next, color: playerInk),
         ),
+        ]),
         if (showModes)
         Builder(
           builder: (context) {

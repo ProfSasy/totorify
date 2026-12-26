@@ -213,6 +213,11 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
               labels: const ['Piccoli', 'Predefiniti', 'Grandi', 'Enormi'],
               sheetTitle: 'Quanto sono grandi i titoli',
             ),
+            SettingChoice(
+              setting: _settings.titleFont,
+              title: 'Stile dei titoli',
+              labels: const ['Il font dell\'app', 'A puntini'],
+            ),
             SettingSwitch(setting: _settings.boldText, title: 'Testo in grassetto'),
           ],
         ),
@@ -317,6 +322,12 @@ class _AppearanceSettingsScreenState extends State<AppearanceSettingsScreen> {
               title: 'Icone',
               labels: AppIcons.styleLabels,
               sheetTitle: 'Stile delle icone',
+            ),
+            SettingChoice(
+              setting: _settings.pageEffect,
+              title: 'Sfondo animato',
+              labels: const ['Nessuno', 'Neve di pixel'],
+              sheetTitle: 'Dietro Home, Cerca e Libreria',
             ),
             SettingChoice(
               setting: _settings.motionSpeed,

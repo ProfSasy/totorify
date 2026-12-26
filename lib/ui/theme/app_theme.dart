@@ -177,9 +177,11 @@ class AppTheme {
     if (look == null) return base;
     final wanted = look.copyWith(background: background, customAccent: accent);
     if (wanted == look) return base;
-    // The big titles read the shared scale, not the recipe's: while the two
-    // differ (halfway through a change of size) the theme is not kept.
-    if (wanted.titleScale != AppText.titleScale) return _build(wanted);
+    // The big titles read the shared scale and font, not the recipe's: while
+    // they differ (halfway through a change) the theme is not kept.
+    if (wanted.titleScale != AppText.titleScale || wanted.titleFamily != AppText.titleFamily) {
+      return _build(wanted);
+    }
     // The tabs ask for their theme at every frame of a change of theme:
     // the same recipe gives back the same theme.
     final cached = _screenThemes[wanted];
@@ -200,6 +202,7 @@ class AppTheme {
     Color? tint,
     double cornerScale = 1.0,
     double titleScale = 1.0,
+    String? titleFamily,
     int density = 1,
     Color? background,
     Color? surfaceColor,
@@ -209,6 +212,7 @@ class AppTheme {
   }) {
     AppRadius.scale = cornerScale;
     AppText.titleScale = titleScale;
+    AppText.titleFamily = titleFamily;
     return _build(ThemeRecipe(
       isAmoled: isAmoled,
       customAccent: customAccent,
@@ -216,6 +220,7 @@ class AppTheme {
       tint: tint,
       cornerScale: cornerScale,
       titleScale: titleScale,
+      titleFamily: titleFamily,
       density: density,
       background: background,
       surfaceColor: surfaceColor,
@@ -227,8 +232,8 @@ class AppTheme {
 
   /// The theme for [look]: the one place that turns a recipe into colors,
   /// for the app ([getTheme]) and for a screen with colors of its own
-  /// ([forScreen]). It only reads the shared [AppText.titleScale], it
-  /// never writes it.
+  /// ([forScreen]). It only reads the shared scale and font of the
+  /// titles, it never writes them.
   static ThemeData _build(ThemeRecipe look) {
     final cs = schemeFor(
       isAmoled: look.isAmoled,
@@ -283,7 +288,7 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: AppText.screenTitle(cs).copyWith(fontFamily: fontFamily),
+        titleTextStyle: AppText.screenTitle(cs).copyWith(fontFamily: look.titleFamily ?? fontFamily),
         iconTheme: IconThemeData(color: cs.onSurface, size: 22),
       ),
       cardTheme: CardThemeData(
@@ -513,6 +518,7 @@ class ThemeRecipe extends ThemeExtension<ThemeRecipe> {
     this.tint,
     this.cornerScale = 1.0,
     this.titleScale = 1.0,
+    this.titleFamily,
     this.density = 1,
     this.background,
     this.surfaceColor,
@@ -527,6 +533,7 @@ class ThemeRecipe extends ThemeExtension<ThemeRecipe> {
   final Color? tint;
   final double cornerScale;
   final double titleScale;
+  final String? titleFamily;
   final int density;
   final Color? background;
   final Color? surfaceColor;
@@ -543,6 +550,7 @@ class ThemeRecipe extends ThemeExtension<ThemeRecipe> {
         tint: tint,
         cornerScale: cornerScale,
         titleScale: titleScale,
+        titleFamily: titleFamily,
         density: density,
         background: background ?? this.background,
         surfaceColor: surfaceColor,
@@ -564,6 +572,7 @@ class ThemeRecipe extends ThemeExtension<ThemeRecipe> {
       other.tint == tint &&
       other.cornerScale == cornerScale &&
       other.titleScale == titleScale &&
+      other.titleFamily == titleFamily &&
       other.density == density &&
       other.background == background &&
       other.surfaceColor == surfaceColor &&
@@ -573,5 +582,5 @@ class ThemeRecipe extends ThemeExtension<ThemeRecipe> {
 
   @override
   int get hashCode => Object.hash(isAmoled, customAccent, fontFamily, tint, cornerScale,
-      titleScale, density, background, surfaceColor, text, textSecondary, revision);
+      titleScale, titleFamily, density, background, surfaceColor, text, textSecondary, revision);
 }

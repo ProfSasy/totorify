@@ -22,6 +22,7 @@ import '../widgets/filter_pill.dart';
 import '../widgets/player_sheet.dart';
 import '../widgets/song_options_sheet.dart';
 import '../widgets/song_tile.dart';
+import '../widgets/page_effect.dart';
 import '../widgets/top_bar.dart';
 import 'artist_screen.dart';
 import 'playlist_screen.dart';
@@ -193,6 +194,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       body: Stack(
         children: [
           Positioned.fill(child: backdrop),
+          const Positioned.fill(child: PageEffect()),
           NotificationListener<ScrollNotification>(
             onNotification: TopBar.watch(_barSolid),
             child: ListenableBuilder(

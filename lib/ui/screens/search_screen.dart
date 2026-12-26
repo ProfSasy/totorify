@@ -33,6 +33,7 @@ import '../widgets/player_sheet.dart';
 import '../widgets/section_header.dart';
 import '../widgets/song_options_sheet.dart';
 import '../widgets/song_tile.dart';
+import '../widgets/page_effect.dart';
 import '../widgets/top_bar.dart';
 import 'album_screen.dart';
 import 'artist_screen.dart';
@@ -476,6 +477,7 @@ class _SearchScreenState extends State<SearchScreen> {
               extent: 0.32,
             ),
           ),
+          const Positioned.fill(child: PageEffect()),
           SafeArea(
             bottom: false,
             child: Column(

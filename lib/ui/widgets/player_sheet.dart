@@ -326,6 +326,8 @@ class _PlayerSheetState extends State<PlayerSheet>
                 final canvasVisible = _canvasShown && _tabController.index == 0;
 
                 final background = AppSettings.instance.playerBackground.value;
+                final fullBleed =
+                    AppSettings.instance.playerCoverStyle.value == PlayerCover.fullBleed;
                 return Stack(
                   fit: StackFit.expand,
                   children: [
@@ -333,7 +335,7 @@ class _PlayerSheetState extends State<PlayerSheet>
                       ColoredBox(color: colorScheme.surfaceDim)
                     else if (background == 2)
                       const ColoredBox(color: Colors.black)
-                    else if (background == 1 && mediaItem.artUri != null)
+                    else if ((background == 1 || (background == 0 && fullBleed)) && mediaItem.artUri != null)
                       BlurredCover(url: mediaItem.artUri.toString(), palette: palette)
                     else
                     // The cover's color, from its dark shade down to black.
@@ -353,6 +355,23 @@ class _PlayerSheetState extends State<PlayerSheet>
                         ),
                       ),
                     ),
+                    // The cover edge to edge: it gives way to the Canvas, to
+                    // the lyrics and the queue, and to the cards below.
+                    if (fullBleed && mediaItem.artUri != null)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: ValueListenableBuilder<bool>(
+                            valueListenable: _scrolledToCards,
+                            builder: (context, away, child) => AnimatedOpacity(
+                              opacity: away || canvasVisible || _tabController.index != 0 ? 0 : 1,
+                              duration: playerCanvasFade,
+                              curve: Curves.easeOut,
+                              child: child,
+                            ),
+                            child: FullBleedCover(url: mediaItem.artUri.toString()),
+                          ),
+                        ),
+                      ),
                     // The Canvas stays mounted (and paused) behind the
                     // lyrics and the queue, so coming back to it is instant.
                     if (canvasAvailable)
@@ -409,6 +428,7 @@ class _PlayerSheetState extends State<PlayerSheet>
                             tabIndex: _tabController.index,
                             currentSong: currentSong,
                             mediaItem: mediaItem,
+                            palette: palette,
                             onBackToPlayer: () => _tabController.animateTo(0),
                             onMenu: _showMenu,
                           ),
@@ -567,6 +587,7 @@ class _PlayerSheetState extends State<PlayerSheet>
                     hasCanvas: hasCanvas,
                     hasSwitch: hasSwitch,
                     isPlaying: playback?.playing ?? false,
+                    palette: palette,
                   ),
                 ),
               ),
@@ -595,6 +616,7 @@ class _PlayerSheetState extends State<PlayerSheet>
                       (_) => PlayerSeekBar(
                         audioHandler: widget.audioHandler,
                         mediaItem: mediaItem,
+                        accent: palette.accent,
                       ),
                     ),
                     SizedBox(height: isShortScreen ? 0 : 6),

@@ -229,6 +229,11 @@ class ListsSettingsScreen extends StatelessWidget {
               title: 'Copertina di playlist e album',
               labels: const ['Piccola', 'Predefinita', 'Grande'],
             ),
+            SettingChoice(
+              setting: settings.collectionHeaderStyle,
+              title: 'Cima di playlist, album e artisti',
+              labels: const ['Predefinita', 'Immagine a tutta larghezza'],
+            ),
             SettingSwitch(
               setting: settings.pageWash,
               title: 'Colore della copertina in cima',
@@ -267,6 +272,11 @@ class NavigationSettingsScreen extends StatelessWidget {
         SettingsSection(
           title: 'Aspetto della barra',
           children: [
+            SettingChoice(
+              setting: settings.navBarStyle,
+              title: 'Forma della barra',
+              labels: const ['Sul bordo', 'Dock di vetro'],
+            ),
             SettingSwitch(setting: settings.navShowLabels, title: 'Nomi sotto le icone'),
             SettingChoice(
               setting: settings.navActiveStyle,
@@ -284,6 +294,12 @@ class NavigationSettingsScreen extends StatelessWidget {
         SettingsSection(
           title: 'Mini player',
           children: [
+            SettingChoice(
+              setting: settings.miniPlayerShape,
+              title: 'Forma',
+              labels: const ['Barra', 'Pillola di vetro'],
+              sheetTitle: 'Forma del mini player',
+            ),
             SettingChoice(
               setting: settings.miniPlayerHeight,
               title: 'Altezza',

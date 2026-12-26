@@ -286,7 +286,8 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
   }
 
   /// Play / pause of the whole collection, [queue] in the order shown.
-  Widget _playButton(List<Song> songs, List<Song> queue, AmbientPalette palette) {
+  Widget _playButton(List<Song> songs, List<Song> queue, AmbientPalette palette,
+      {bool wide = false}) {
     return ValueListenableBuilder<(String?, bool)>(
       valueListenable: audioHandler.playbackIndicator,
       builder: (context, indicator, _) {
@@ -295,24 +296,32 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
         final current = audioHandler.currentSong?.id;
         final isCurrent = current != null && songs.any((s) => s.id == current);
         final playing = isCurrent && indicator.$2;
+        final VoidCallback? onPressed = queue.isEmpty
+            ? null
+            : () {
+                if (playing) {
+                  PlaybackLogService.instance.log('UI', 'playlist: pausa "${playlist.title}"');
+                  audioHandler.pause();
+                } else if (isCurrent) {
+                  PlaybackLogService.instance.log('UI', 'playlist: riprendi "${playlist.title}"');
+                  audioHandler.play();
+                } else {
+                  PlaybackLogService.instance.log('UI', 'playlist: play all "${playlist.title}"');
+                  _play(queue.first, queue);
+                }
+              };
+        if (wide) {
+          return WidePlayButton(
+            color: CollectionHeader.playColor(palette),
+            playing: playing,
+            onPressed: onPressed,
+          );
+        }
         // Always the colour of the app, as Spotify keeps its green.
         return PlayButton(
           color: Theme.of(context).colorScheme.primary,
           playing: playing,
-          onPressed: queue.isEmpty
-              ? null
-              : () {
-                  if (playing) {
-                    PlaybackLogService.instance.log('UI', 'playlist: pausa "${playlist.title}"');
-                    audioHandler.pause();
-                  } else if (isCurrent) {
-                    PlaybackLogService.instance.log('UI', 'playlist: riprendi "${playlist.title}"');
-                    audioHandler.play();
-                  } else {
-                    PlaybackLogService.instance.log('UI', 'playlist: play all "${playlist.title}"');
-                    _play(queue.first, queue);
-                  }
-                },
+          onPressed: onPressed,
         );
       },
     );
@@ -416,6 +425,12 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
           });
           final coverUrl = playlistCoverUrl(current);
           final duration = _formatTotalDuration(songs);
+          // Only on a cover of its own: the favourites and the mosaics of
+          // four songs have no picture to open on.
+          final immersive = CollectionHeader.immersive &&
+              playlist.id != 'system_favorites' &&
+              (current.thumbnailUrl ?? '').isNotEmpty &&
+              coverUrl != null;
 
           return AmbientTint(
             artworkUrl: coverUrl,
@@ -434,6 +449,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                           palette: palette,
                           scrollOffset: _scrollOffset,
                           artwork: _buildCover(current, coverUrl),
+                          pictureUrl: immersive ? coverUrl : null,
                           child: _buildInfo(
                             context,
                             current: current,
@@ -444,6 +460,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                             editable: editable,
                             savable: savable,
                             saved: stored != null,
+                            centred: immersive,
                           ),
                         ),
                       ),
@@ -560,6 +577,8 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                   title: current.title,
                   palette: palette,
                   scrollOffset: _scrollOffset,
+                  scrim: immersive,
+                  revealAt: immersive ? CollectionHeader.pictureReveal(context) : null,
                   actions: [
                     if (_reordering != null) ...[
                       TextButton(
@@ -687,15 +706,20 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
     required bool editable,
     required bool savable,
     required bool saved,
+    required bool centred,
   }) {
     final cs = Theme.of(context).colorScheme;
     final description = current.description ?? '';
 
+    final align = centred ? TextAlign.center : TextAlign.start;
+    Widget round(Widget button) => centred ? RoundAction(child: button) : button;
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: centred ? CrossAxisAlignment.center : CrossAxisAlignment.start,
       children: [
         Text(
           current.title,
+          textAlign: align,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: AppText.screenTitle(cs),
@@ -704,12 +728,22 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
           const SizedBox(height: 6),
           Text(
             description,
+            textAlign: align,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: AppText.tileSubtitle(cs),
           ),
         ],
-        const SizedBox(height: 6),
+        SizedBox(height: centred ? 10 : 6),
+        if (centred)
+          Wrap(
+            spacing: AppSpacing.sm,
+            children: [
+              FactPill('${songs.length} brani'),
+              if (duration.isNotEmpty) FactPill(duration),
+            ],
+          )
+        else
         Text(
           [
             '${songs.length} brani',
@@ -717,7 +751,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
           ].join(' • '),
           style: AppText.caption(cs),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        SizedBox(height: centred ? AppSpacing.lg : AppSpacing.sm),
 
         // ── Actions: download, save, shuffle, play ──────────────────────
         Row(
@@ -729,21 +763,22 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                 builder: (context, _, _) {
                   final allDownloaded = songs
                       .every((s) => StorageService.instance.isDownloaded(s.id));
-                  return IconButton(
+                  return round(IconButton(
                     padding: EdgeInsets.zero,
-                    alignment: Alignment.centerLeft,
+                    alignment: centred ? Alignment.center : Alignment.centerLeft,
                     icon: Icon(
                       allDownloaded ? AppIcons.downloaded : AppIcons.download,
                       color: allDownloaded ? palette.accent : cs.onSurfaceVariant,
-                      size: 28,
+                      size: centred ? 24 : 28,
                     ),
                     tooltip: allDownloaded ? 'Scaricata' : 'Scarica',
                     onPressed: () => _downloadAll(songs, allDownloaded),
-                  );
+                  ));
                 },
               ),
-            if (savable && songs.isNotEmpty)
-              IconButton(
+            if (savable && songs.isNotEmpty) ...[
+              if (centred) const SizedBox(width: AppSpacing.sm),
+              round(IconButton(
                 tooltip: saved ? 'Rimuovi dalla libreria' : 'Salva nella libreria',
                 icon: AnimatedSwitcher(
                   duration: AppMotion.base,
@@ -754,15 +789,21 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                     saved ? AppIcons.saved : AppIcons.save,
                     key: ValueKey<bool>(saved),
                     color: saved ? palette.accent : cs.onSurfaceVariant,
-                    size: 28,
+                    size: centred ? 24 : 28,
                   ),
                 ),
                 onPressed: () => _toggleSaved(current, saved),
-              ),
-            const Spacer(),
+              )),
+            ],
+            if (centred && songs.isNotEmpty) ...[
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(child: _playButton(songs, queue, palette, wide: true)),
+              const SizedBox(width: AppSpacing.sm),
+            ] else
+              const Spacer(),
             if (songs.isNotEmpty) ...[
-              IconButton(
-                icon: Icon(AppIcons.shuffle, color: cs.onSurfaceVariant, size: 28),
+              round(IconButton(
+                icon: Icon(AppIcons.shuffle, color: cs.onSurfaceVariant, size: centred ? 24 : 28),
                 tooltip: 'Riproduzione casuale',
                 onPressed: () {
                   final shuffled = List<Song>.from(queue.isEmpty ? songs : queue)..shuffle();
@@ -770,7 +811,8 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                       .log('UI', 'playlist: shuffle "${playlist.title}"');
                   _play(shuffled.first, shuffled);
                 },
-              ),
+              )),
+              if (!centred) ...[
               const SizedBox(width: AppSpacing.sm),
               // Hidden while its copy is pinned under the top bar.
               ValueListenableBuilder<bool>(
@@ -779,6 +821,7 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
                     Opacity(opacity: pinned ? 0 : 1, child: child),
                 child: _playButton(songs, queue, palette),
               ),
+              ],
             ],
           ],
         ),

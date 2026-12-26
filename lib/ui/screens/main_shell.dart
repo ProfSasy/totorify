@@ -123,6 +123,9 @@ class _MainShellState extends State<MainShell> {
     final bottomNavHeight = TotorifyNavBar.totalHeight(context);
     // The fade covers the mini player too, taller or lower as it is.
     final fade = 96 + BarSizes.miniExtra;
+    // The glass of the dock needs something to show: the page only darkens
+    // behind it.
+    final dock = BarSizes.dock;
 
     return Scaffold(
       backgroundColor: tabTheme.scaffoldBackgroundColor,
@@ -166,8 +169,8 @@ class _MainShellState extends State<MainShell> {
                     end: Alignment.bottomCenter,
                     colors: [
                       cs.surfaceDim.withValues(alpha: 0),
-                      cs.surfaceDim.withValues(alpha: 0.9),
-                      cs.surfaceDim,
+                      cs.surfaceDim.withValues(alpha: dock ? 0.35 : 0.9),
+                      cs.surfaceDim.withValues(alpha: dock ? 0.8 : 1),
                     ],
                     // Solid from the top edge of the tab bar down.
                     stops: [0.0, 0.3, fade / (bottomNavHeight + fade)],

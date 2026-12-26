@@ -141,6 +141,18 @@ class BarSizes {
         (row - miniDesignedRow);
   }
 
+  // ── The floating dock ───────────────────────────────────────────────────
+
+  /// The space around the dock: between it and the mini player, and at
+  /// least as much under it.
+  static const double dockGap = 8;
+
+  /// How much more room the dock takes than the bar on the edge.
+  static const double dockExtra = dockGap * 2;
+
+  /// Whether the tab bar is a floating dock.
+  static bool get dock => AppSettings.instance.navBarStyle.value == 1;
+
   /// What a list leaves free at its end, so that its last row can scroll
   /// above the mini player and the tab bar: exactly
   /// [AppSpacing.bottomContentInset] at the designed heights.
@@ -158,5 +170,5 @@ class BarSizes {
   static double get navIcon => navIconAt(_nav);
   static double get navGap => navGapAt(_nav);
   static double get miniExtra => miniExtraAt(_mini);
-  static double get bottomInset => bottomInsetAt(_nav, _mini);
+  static double get bottomInset => bottomInsetAt(_nav, _mini) + (dock ? dockExtra : 0);
 }

@@ -151,7 +151,8 @@ class AppSettings {
   /// blurred, 2 black.
   late final playerBackground = _setting<int>('player_background', 0);
 
-  /// The progress bar of the player: 0 normal, 1 thin, 2 thick, 3 wavy.
+  /// The progress bar of the player: 0 normal, 1 thin, 2 thick, 3 wavy,
+  /// 4 thick in the color of the cover, with sparks.
   late final seekBarStyle = _setting<int>('seek_bar_style', 0);
 
   /// The format of what plays (codec, bitrate) shown under the bar.
@@ -179,7 +180,8 @@ class AppSettings {
   /// 3 roundest.
   late final cornerStyle = _setting<int>('corner_style', 1);
 
-  /// The cover in the player: 0 as designed, 1 a disc, 2 smaller.
+  /// The cover in the player: 0 as designed, 1 a disc, 2 smaller, 3 with a
+  /// glow of its own color, 4 edge to edge behind the controls.
   late final playerCoverStyle = _setting<int>('player_cover_style', 0);
 
   /// Title and artist in the middle of the player instead of on the left.
@@ -192,6 +194,9 @@ class AppSettings {
   /// `sources`, `lyrics`, `queue`.
   late final playerHiddenActions = _setting<List<String>>('player_hidden_actions', const []);
 
+  /// The transport buttons: 0 as designed, 1 in a capsule of glass.
+  late final playerControlsStyle = _setting<int>('player_controls_style', 0);
+
   /// Shuffle and repeat beside the transport buttons.
   late final playerShowModes = _setting<bool>('player_show_modes', true);
 
@@ -201,6 +206,9 @@ class AppSettings {
 
   /// The sections of the Home the user does not want to see.
   late final homeHiddenSections = _setting<List<String>>('home_hidden_sections', const []);
+
+  /// On top of the Home, edge to edge, the song played most lately.
+  late final homeHero = _setting<bool>('home_hero', false);
 
   // Colors chosen one by one, as ARGB; 0 leaves the designed one.
 
@@ -228,6 +236,12 @@ class AppSettings {
 
   /// The size of the big titles: 0 small, 1 as designed, 2 large, 3 huge.
   late final titleSize = _setting<int>('title_size', 1);
+
+  /// The font of the titles: 0 the one of the app, 1 made of dots.
+  late final titleFont = _setting<int>('title_font', 0);
+
+  /// What moves behind the pages: 0 nothing, 1 pixels falling like snow.
+  late final pageEffect = _setting<int>('page_effect', 0);
 
   /// All the text of the app in bold.
   late final boldText = _setting<bool>('bold_text', false);
@@ -306,6 +320,13 @@ class AppSettings {
 
   /// The tab one is on: 0 brighter, 1 in the color of the app, 2 in a pill.
   late final navActiveStyle = _setting<int>('nav_active_style', 0);
+
+  /// The tab bar: 0 on the edge of the screen, 1 a floating dock of glass.
+  late final navBarStyle = _setting<int>('nav_bar_style', 0);
+
+  /// The shape of the mini player: 0 a bar, 1 a pill of glass, with the
+  /// progress around a round cover.
+  late final miniPlayerShape = _setting<int>('mini_player_shape', 0);
 
   /// The mini player: 0 the colors of the cover, 1 a neutral surface,
   /// 2 the color of the app.
@@ -387,6 +408,10 @@ class AppSettings {
   /// The artwork on top of a playlist or an album: 0 small, 1 as designed,
   /// 2 large.
   late final collectionCoverSize = _setting<int>('collection_cover_size', 1);
+
+  /// The top of playlists, albums and artists: 0 as designed, 1 the picture
+  /// edge to edge, with everything centred under it.
+  late final collectionHeaderStyle = _setting<int>('collection_header_style', 0);
 
   /// The color of the cover washes over the top of the pages.
   late final pageWash = _setting<bool>('page_wash', true);
@@ -529,6 +554,13 @@ class AppSettings {
     cardGap,
     navBarHeight,
     miniPlayerHeight,
+    titleFont,
+    pageEffect,
+    playerControlsStyle,
+    homeHero,
+    navBarStyle,
+    miniPlayerShape,
+    collectionHeaderStyle,
   ];
 
   /// Everything as it is stored, for a backup.

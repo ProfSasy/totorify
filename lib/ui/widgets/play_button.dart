@@ -60,3 +60,58 @@ class PlayButton extends StatelessWidget {
     );
   }
 }
+
+/// The play button of a page as wide as its row: a pill with its name.
+class WidePlayButton extends StatelessWidget {
+  const WidePlayButton({
+    super.key,
+    required this.color,
+    required this.playing,
+    required this.onPressed,
+  });
+
+  final Color color;
+  final bool playing;
+  final VoidCallback? onPressed;
+
+  static const double height = 50;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = AppTheme.inkOn(color);
+    final label = playing ? 'Pausa' : 'Riproduci';
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: BounceButton(
+        scaleDown: 0.96,
+        onPressed: onPressed,
+        child: AnimatedContainer(
+          duration: AppMotion.ambience,
+          curve: Curves.easeOut,
+          height: height,
+          decoration: BoxDecoration(
+            color: onPressed == null ? color.withValues(alpha: 0.4) : color,
+            borderRadius: AppRadius.chip,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(playing ? AppIcons.pause : AppIcons.play, size: 24, color: ink),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ink),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

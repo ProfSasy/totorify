@@ -26,6 +26,8 @@ import '../widgets/app_skeleton.dart';
 import '../widgets/bounce_button.dart';
 import '../widgets/cover_card.dart';
 import '../widgets/filter_pill.dart';
+import '../widgets/home_hero.dart';
+import '../widgets/page_effect.dart';
 import '../widgets/player_sheet.dart';
 import '../widgets/section_header.dart';
 import '../widgets/song_options_sheet.dart';
@@ -399,6 +401,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: Stack(
         children: [
           Positioned.fill(child: backdrop),
+          const Positioned.fill(child: PageEffect()),
           NotificationListener<ScrollNotification>(
             onNotification: TopBar.watch(_barSolid),
             child: RefreshIndicator(
@@ -412,7 +415,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: CustomScrollView(
                 controller: AppNavigation.rootScrollers[AppNavigation.homeTab],
                 slivers: [
-                  SliverToBoxAdapter(child: SizedBox(height: topInset + AppSpacing.sm)),
+                  SliverToBoxAdapter(child: _buildTop(topInset)),
 
                   // The sections, in the order the user chose (Impostazioni >
                   // Aspetto > Home), without the ones they hid.
@@ -858,6 +861,34 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// What the page starts with: the room of the bar, or a song edge to edge
+  /// behind it, for who wants it.
+  Widget _buildTop(double topInset) {
+    final room = SizedBox(height: topInset + AppSpacing.sm);
+    if (!AppSettings.instance.homeHero.value || _feed != null) return room;
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        StorageService.instance.historyNotifier,
+        ListeningStats.instance.changes,
+      ]),
+      builder: (context, _) {
+        final history = StorageService.instance.historyNotifier.value;
+        final top = ListeningStats.instance.topSongs(StatsPeriod.month, limit: 1).firstOrNull;
+        final repeated = top != null && top.plays >= 2 && top.item.thumbnailUrl.isNotEmpty;
+        final song = repeated ? top.item : history.firstOrNull;
+        if (song == null || song.thumbnailUrl.isEmpty) return room;
+        return HomeHero(
+          song: song,
+          label: repeated ? 'Il più ascoltato del mese' : 'Riprendi da qui',
+          onPlay: () {
+            PlaybackLogService.instance.log('UI', 'home: play in evidenza "${song.title}"');
+            _play(song, repeated ? [song, ...history.where((s) => s.id != song.id)] : history);
+          },
+        );
+      },
     );
   }
 

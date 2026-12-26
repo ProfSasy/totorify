@@ -6,7 +6,9 @@ import 'package:flutter/services.dart';
 import '../../services/app_settings.dart';
 import '../ordered_choice.dart';
 import '../theme/app_icons.dart';
+import '../theme/app_tokens.dart';
 import '../theme/element_scale.dart';
+import 'glass.dart';
 
 /// Tab bar of the app: three glyphs with their labels. It has no surface of
 /// its own; the shell fades the content to black underneath it.
@@ -23,8 +25,16 @@ class TotorifyNavBar extends StatelessWidget {
   /// Total height of the bar, safe area included, as tall as the user
   /// wants it (`BarSizes`). MainShell uses this to float the mini player
   /// right above it.
-  static double totalHeight(BuildContext context) =>
-      BarSizes.navHeight + MediaQuery.paddingOf(context).bottom;
+  static double totalHeight(BuildContext context) {
+    final safe = MediaQuery.paddingOf(context).bottom;
+    return BarSizes.dock
+        ? BarSizes.navHeight + BarSizes.dockGap + _underDock(safe)
+        : BarSizes.navHeight + safe;
+  }
+
+  /// The space under the floating dock: it comes closer to the edge than
+  /// the whole safe area, clear of the home indicator.
+  static double _underDock(double safe) => math.max(BarSizes.dockGap, safe - 10);
 
   // By name (`NavLayout`), with the position the shell knows each by.
   static const Map<String, (NavGlyph, String, int)> _items = {
@@ -45,23 +55,38 @@ class TotorifyNavBar extends StatelessWidget {
     Theme.of(context);
     final look = AppSettings.instance;
     final tabs = NavLayout.tabs.visible(look.navTabs.value, look.navHiddenTabs.value);
+    final dock = BarSizes.dock;
+    final row = SizedBox(
+      // In the dock, less the rim of the glass.
+      height: BarSizes.navHeight - (dock ? 6 : 0),
+      child: Row(
+        children: [
+          for (final (glyph, label, index) in [for (final id in tabs) _items[id]!])
+            _NavItem(
+              glyph: glyph,
+              label: label,
+              selected: index == currentIndex,
+              showLabel: look.navShowLabels.value,
+              activeStyle: look.navActiveStyle.value,
+              dock: dock,
+              onTap: () => onTap(index),
+            ),
+        ],
+      ),
+    );
+    final safe = MediaQuery.paddingOf(context).bottom;
+    if (!dock) {
+      return Padding(padding: EdgeInsets.only(bottom: safe), child: row);
+    }
+    final cs = Theme.of(context).colorScheme;
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-      child: SizedBox(
-        height: BarSizes.navHeight,
-        child: Row(
-          children: [
-            for (final (glyph, label, index) in [for (final id in tabs) _items[id]!])
-              _NavItem(
-                glyph: glyph,
-                label: label,
-                selected: index == currentIndex,
-                showLabel: look.navShowLabels.value,
-                activeStyle: look.navActiveStyle.value,
-                onTap: () => onTap(index),
-              ),
-          ],
-        ),
+      padding: EdgeInsets.fromLTRB(
+          AppSpacing.lg, BarSizes.dockGap, AppSpacing.lg, _underDock(safe)),
+      child: Glass(
+        color: cs.surface.withValues(alpha: 0.72),
+        line: cs.onSurface,
+        borderRadius: BorderRadius.circular(BarSizes.navHeight / 2),
+        child: Padding(padding: const EdgeInsets.all(3), child: row),
       ),
     );
   }
@@ -75,6 +100,9 @@ class _NavItem extends StatelessWidget {
 
   /// The tab one is on: 0 brighter, 1 in the color of the app, 2 in a pill.
   final int activeStyle;
+
+  /// In the floating dock the pill holds the name too, not the icon alone.
+  final bool dock;
   final VoidCallback onTap;
 
   const _NavItem({
@@ -83,6 +111,7 @@ class _NavItem extends StatelessWidget {
     required this.selected,
     required this.showLabel,
     required this.activeStyle,
+    required this.dock,
     required this.onTap,
   });
 
@@ -101,8 +130,12 @@ class _NavItem extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final color = !selected
         ? cs.onSurfaceVariant
-        : (activeStyle == 1 ? cs.primary : cs.onSurface);
-    final pill = selected && activeStyle == 2;
+        : dock && activeStyle == 2
+            // Over its own tint: light enough (or dark, on a light theme).
+            ? Color.lerp(cs.primary, cs.onSurface, 0.5)!
+            : (activeStyle == 1 ? cs.primary : cs.onSurface);
+    final around = dock && selected && activeStyle == 2;
+    final pill = selected && activeStyle == 2 && !dock;
     return Expanded(
       child: Semantics(
         button: true,
@@ -117,7 +150,16 @@ class _NavItem extends StatelessWidget {
           // Never taller than the bar: with a large text in a low bar the
           // item shrinks a little instead of spilling out of it. When it
           // fits, it is laid out as it always was.
-          child: LayoutBuilder(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            decoration: BoxDecoration(
+              color: cs.primary.withValues(alpha: around ? 0.16 : 0),
+              borderRadius: BorderRadius.circular(999),
+              border: dock
+                  ? Border.all(color: cs.primary.withValues(alpha: around ? 0.45 : 0))
+                  : null,
+            ),
+            child: LayoutBuilder(
             builder: (context, box) => Center(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
@@ -162,6 +204,7 @@ class _NavItem extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
             ),
           ),
         ),

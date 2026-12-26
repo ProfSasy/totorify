@@ -21,8 +21,8 @@ class _PlayerSettingsScreenState extends State<PlayerSettingsScreen> {
     'Nero',
     'I colori del tema',
   ];
-  static const _bars = ['Normale', 'Sottile', 'Spessa', 'Ondulata'];
-  static const _covers = ['Predefinita', 'Disco', 'Piccola'];
+  static const _bars = ['Normale', 'Sottile', 'Spessa', 'Ondulata', 'Con scintille'];
+  static const _covers = ['Predefinita', 'Disco', 'Piccola', 'Con alone', 'A tutto schermo'];
 
   Future<void> _choose(Setting<int> setting, String title, List<String> labels) async {
     final value = await showChoiceSheet<int>(
@@ -47,7 +47,7 @@ class _PlayerSettingsScreenState extends State<PlayerSettingsScreen> {
           children: [
             SettingLink(
               title: 'Copertina',
-              subtitle: _covers[settings.playerCoverStyle.value.clamp(0, 2)],
+              subtitle: _covers[settings.playerCoverStyle.value.clamp(0, _covers.length - 1)],
               onTap: () => _choose(settings.playerCoverStyle, 'Copertina nel player', _covers),
             ),
             SettingLink(
@@ -57,7 +57,7 @@ class _PlayerSettingsScreenState extends State<PlayerSettingsScreen> {
             ),
             SettingLink(
               title: 'Barra di avanzamento',
-              subtitle: _bars[settings.seekBarStyle.value.clamp(0, 3)],
+              subtitle: _bars[settings.seekBarStyle.value.clamp(0, _bars.length - 1)],
               onTap: () => _choose(settings.seekBarStyle, 'Barra di avanzamento', _bars),
             ),
             SettingSwitch(
@@ -87,6 +87,12 @@ class _PlayerSettingsScreenState extends State<PlayerSettingsScreen> {
           footer: "Trascina una riga dalla maniglia per spostarla. Testo e coda restano "
               "raggiungibili scorrendo il player verso l'alto.",
           children: [
+            SettingChoice(
+              setting: settings.playerControlsStyle,
+              title: 'Comandi',
+              labels: const ['Predefiniti', 'In una capsula di vetro'],
+              sheetTitle: 'Aspetto dei comandi di riproduzione',
+            ),
             SettingSwitch(
               setting: settings.playerShowModes,
               title: 'Casuale e ripeti',

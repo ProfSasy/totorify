@@ -64,28 +64,49 @@ class AppText {
   /// The values of [titleScale] the user can choose from, by `titleSize`.
   static const List<double> titleScales = [0.85, 1.0, 1.2, 1.4];
 
+  /// The font of the titles, when it is not the one of the app. Set with the
+  /// theme, like [titleScale].
+  static String? titleFamily;
+
+  /// The font made of dots, among the assets of the app.
+  static const String dotFamily = 'TotorifyDot';
+
+  /// The values of [titleFamily] the user can choose from, by `titleFont`.
+  static const List<String?> titleFamilies = [null, dotFamily];
+
+  /// [style] in the font of the titles: the very same style when they have
+  /// none of their own. The dots stay on their grid, without tightening.
+  static TextStyle titled(TextStyle style) => titleFamily == null
+      ? style
+      : style.copyWith(
+          fontFamily: titleFamily,
+          letterSpacing: 0,
+          // Dots are lighter than strokes: a little larger, they weigh the same.
+          fontSize: (style.fontSize ?? 14) * 1.12,
+        );
+
   /// Largest editorial voice, used sparingly (login, hero titles).
-  static TextStyle display(ColorScheme cs) => TextStyle(
+  static TextStyle display(ColorScheme cs) => titled(TextStyle(
         fontSize: 32 * titleScale,
         fontWeight: FontWeight.w800,
         letterSpacing: -1.0,
         height: 1.15,
         color: cs.onSurface,
-      );
+      ));
 
-  static TextStyle screenTitle(ColorScheme cs) => TextStyle(
+  static TextStyle screenTitle(ColorScheme cs) => titled(TextStyle(
         fontSize: 24 * titleScale,
         fontWeight: FontWeight.w800,
         letterSpacing: -0.6,
         color: cs.onSurface,
-      );
+      ));
 
-  static TextStyle sectionTitle(ColorScheme cs) => TextStyle(
+  static TextStyle sectionTitle(ColorScheme cs) => titled(TextStyle(
         fontSize: 21 * titleScale,
         fontWeight: FontWeight.w800,
         letterSpacing: -0.5,
         color: cs.onSurface,
-      );
+      ));
 
   static TextStyle tileTitle(ColorScheme cs) => TextStyle(
         fontSize: 15.5,
