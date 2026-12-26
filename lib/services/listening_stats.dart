@@ -7,17 +7,36 @@ import '../models/song.dart';
 import 'app_settings.dart';
 import 'audio_handler.dart';
 
+/// The playlist a song was started from.
+@immutable
+class PlayOrigin {
+  const PlayOrigin(this.id, this.title);
+
+  final String id;
+  final String title;
+
+  Map<String, Object?> toMap() => {'id': id, 't': title};
+
+  static PlayOrigin? fromMap(Object? raw) => raw is Map && raw['id'] is String
+      ? PlayOrigin(raw['id'] as String, raw['t'] as String? ?? '')
+      : null;
+}
+
 /// One listen: a song played for a while, when, and for how long.
 @immutable
 class PlayEvent {
-  const PlayEvent(this.song, this.at, this.listened);
+  const PlayEvent(this.song, this.at, this.listened, {this.from});
 
   final Song song;
   final DateTime at;
   final Duration listened;
 
+  /// Unknown for the listens noted before it was kept, and outside playlists.
+  final PlayOrigin? from;
+
   Map<String, Object?> toMap() => {
     's': song.toMap(),
+    if (from != null) 'p': from!.toMap(),
     'at': at.millisecondsSinceEpoch,
     'ms': listened.inMilliseconds,
   };
@@ -29,6 +48,7 @@ class PlayEvent {
         Song.fromMap(Map<String, dynamic>.from(raw['s'] as Map)),
         DateTime.fromMillisecondsSinceEpoch(raw['at'] as int),
         Duration(milliseconds: raw['ms'] as int? ?? 0),
+        from: PlayOrigin.fromMap(raw['p']),
       );
     } catch (_) {
       return null;
@@ -78,7 +98,8 @@ class ListeningStats {
   static final ListeningStats instance = ListeningStats._();
 
   static const String _boxName = 'kreate_plays';
-  static const int _maxEvents = 20000;
+  // Some years of listening: the Wrapped looks back at the past ones.
+  static const int _maxEvents = 60000;
   static const Duration _minimum = Duration(seconds: 30);
   static const String _pendingKey = 'pending';
 
@@ -90,6 +111,7 @@ class ListeningStats {
 
   // The song playing, and how long it has played so far.
   Song? _song;
+  PlayOrigin? _from;
   Duration _listened = Duration.zero;
   DateTime? _since;
 
@@ -115,7 +137,9 @@ class ListeningStats {
     final pending = PlayEvent.fromMap(box.get(_pendingKey));
     if (pending != null) {
       await box.delete(_pendingKey);
-      if (pending.listened >= _minimum) record(pending.song, pending.listened, at: pending.at);
+      if (pending.listened >= _minimum) {
+        record(pending.song, pending.listened, at: pending.at, from: pending.from);
+      }
     }
 
     handler.mediaItem.listen((item) {
@@ -123,6 +147,7 @@ class ListeningStats {
       if (song?.id == _song?.id) return;
       _close();
       _song = song;
+      _from = song == null ? null : handler.originOf(song.id);
       _listened = Duration.zero;
       _since = handler.playbackState.value.playing ? DateTime.now() : null;
     });
@@ -149,7 +174,7 @@ class ListeningStats {
     final needed = song.duration > Duration.zero && song.duration < _minimum * 2
         ? song.duration ~/ 2
         : _minimum;
-    if (_listened >= needed) record(song, _listened);
+    if (_listened >= needed) record(song, _listened, from: _from);
     unawaited(_box?.delete(_pendingKey));
     _song = null;
     _listened = Duration.zero;
@@ -163,12 +188,12 @@ class ListeningStats {
     var listened = _listened;
     final since = _since;
     if (since != null) listened += DateTime.now().difference(since);
-    unawaited(_box?.put(_pendingKey, PlayEvent(song, DateTime.now(), listened).toMap()));
+    unawaited(_box?.put(_pendingKey, PlayEvent(song, DateTime.now(), listened, from: _from).toMap()));
   }
 
-  void record(Song song, Duration listened, {DateTime? at}) {
+  void record(Song song, Duration listened, {DateTime? at, PlayOrigin? from}) {
     if (AppSettings.instance.pauseListenHistory.value) return;
-    final event = PlayEvent(song, at ?? DateTime.now(), listened);
+    final event = PlayEvent(song, at ?? DateTime.now(), listened, from: from);
     _events.add(event);
     unawaited(_box?.add(event.toMap()));
     if (_events.length > _maxEvents) _trim();

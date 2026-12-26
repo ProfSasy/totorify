@@ -10,6 +10,7 @@ import '../../services/audio_handler.dart';
 import '../../services/download_service.dart';
 import '../../services/library_extras.dart';
 import '../../services/storage_service.dart';
+import '../../services/listening_stats.dart' show PlayOrigin;
 import '../../services/playback_log_service.dart';
 import '../theme/app_ambience.dart';
 import '../theme/app_icons.dart';
@@ -336,8 +337,19 @@ class _PlaylistScreenState extends State<PlaylistScreen> {
     return '$mins min';
   }
 
+  /// What the Wrapped counts as a playlist: albums, all the songs of an
+  /// artist, the recents and the downloads are not.
+  PlayOrigin? get _origin {
+    final id = playlist.id;
+    final other = id == 'history' ||
+        id == 'system_downloads' ||
+        id.startsWith('album_') ||
+        id.startsWith('artist_songs_');
+    return other ? null : PlayOrigin(id, playlist.title);
+  }
+
   void _play(Song song, List<Song> queue) {
-    audioHandler.playSong(song, queue: queue);
+    audioHandler.playSong(song, queue: queue, from: _origin);
     PlayerSheet.showOnPlay(context, audioHandler);
   }
 

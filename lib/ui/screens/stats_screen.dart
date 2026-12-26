@@ -4,6 +4,7 @@ import '../../main.dart';
 import '../../models/song.dart';
 import '../../services/listening_stats.dart';
 import '../../services/playback_log_service.dart';
+import '../../services/wrapped_service.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/app_cover.dart';
@@ -11,6 +12,7 @@ import '../widgets/filter_pill.dart';
 import '../widgets/player_sheet.dart';
 import '../widgets/song_options_sheet.dart';
 import 'artist_screen.dart';
+import 'wrapped_screen.dart';
 
 /// What the user listened to, for a period: how long, the songs and the
 /// artists played most, the hours of the day the music plays.
@@ -39,6 +41,14 @@ class _StatsScreenState extends State<StatsScreen> {
       appBar: AppBar(
         titleSpacing: 0,
         title: Text('Le tue statistiche', style: AppText.screenTitle(cs).copyWith(fontSize: 20)),
+        actions: [
+          if (WrappedService.instance.available() case final year?)
+            IconButton(
+              tooltip: 'Totorify Wrapped $year',
+              icon: Icon(AppIcons.wrapped),
+              onPressed: () => WrappedScreen.open(context, year),
+            ),
+        ],
       ),
       body: ValueListenableBuilder<int>(
         valueListenable: stats.changes,

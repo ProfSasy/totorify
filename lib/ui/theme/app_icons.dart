@@ -158,6 +158,8 @@ class AppIcons {
       _pick(Icons.graphic_eq_rounded, Icons.graphic_eq_rounded, Icons.graphic_eq_sharp, Icons.graphic_eq_outlined);
   static IconData get skip =>
       _pick(Icons.fast_forward_rounded, Icons.fast_forward_rounded, Icons.fast_forward_sharp, Icons.fast_forward_outlined);
+  static IconData get wrapped =>
+      _pick(Icons.redeem_rounded, Icons.redeem_rounded, Icons.redeem_sharp, Icons.redeem_outlined);
   static IconData get stats =>
       _pick(Icons.insights_rounded, Icons.insights_rounded, Icons.insights_sharp, Icons.insights_outlined);
   static IconData get backup =>

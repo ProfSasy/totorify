@@ -14,6 +14,7 @@ import '../../services/playback_log_service.dart';
 import '../../services/recommendation_service.dart';
 import '../../services/spotify_catalog_service.dart';
 import '../../services/storage_service.dart';
+import '../../services/wrapped_service.dart';
 import '../app_navigation.dart';
 import '../home_layout.dart';
 import '../theme/app_icons.dart';
@@ -37,6 +38,7 @@ import 'artist_screen.dart';
 import 'history_screen.dart';
 import 'settings/settings_kit.dart' show askText;
 import 'stats_screen.dart';
+import 'wrapped_screen.dart';
 import 'playlist_screen.dart';
 import '../theme/app_route.dart';
 
@@ -175,6 +177,13 @@ class _HomeScreenState extends State<HomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SheetTitle(_firstName().isEmpty ? _greeting() : '${_greeting()}, ${_firstName()}'),
+            if (WrappedService.instance.available() case final year?)
+              SheetAction(
+                icon: AppIcons.wrapped,
+                label: 'Totorify Wrapped $year',
+                subtitle: 'Il tuo anno in musica',
+                onTap: () => go(() => WrappedScreen.open(context, year)),
+              ),
             SheetAction(
               icon: AppIcons.stats,
               label: 'Le tue statistiche',
@@ -416,6 +425,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 controller: AppNavigation.rootScrollers[AppNavigation.homeTab],
                 slivers: [
                   SliverToBoxAdapter(child: _buildTop(topInset)),
+                  if (_feed == null) const SliverToBoxAdapter(child: WrappedBanner()),
 
                   // The sections, in the order the user chose (Impostazioni >
                   // Aspetto > Home), without the ones they hid.

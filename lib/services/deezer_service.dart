@@ -13,12 +13,67 @@ class DeezerTrackMatch {
   final String trackId;
   final String coverUrl;
   final Artist artist;
+  final String? albumId;
 
   const DeezerTrackMatch({
     required this.trackId,
     required this.coverUrl,
     required this.artist,
+    this.albumId,
   });
+}
+
+/// An album of the Deezer catalog: what the Wrapped counts genres, years and
+/// albums with.
+class DeezerAlbum {
+  const DeezerAlbum({
+    required this.id,
+    required this.title,
+    required this.artist,
+    required this.coverUrl,
+    required this.type,
+    required this.tracks,
+    required this.released,
+    required this.genres,
+  });
+
+  final String id;
+  final String title;
+  final String artist;
+  final String coverUrl;
+
+  /// "album", "single", "ep" or "compile".
+  final String type;
+  final int tracks;
+
+  /// Year this edition came out: for a reissue, not the one of the songs.
+  final int? released;
+  final List<String> genres;
+
+  Map<String, Object?> toMap() => {
+    'id': id,
+    'title': title,
+    'artist': artist,
+    'cover': coverUrl,
+    'type': type,
+    'tracks': tracks,
+    'year': released,
+    'genres': genres,
+  };
+
+  static DeezerAlbum? fromMap(Object? raw) {
+    if (raw is! Map || raw['id'] is! String || raw['title'] is! String) return null;
+    return DeezerAlbum(
+      id: raw['id'] as String,
+      title: raw['title'] as String,
+      artist: raw['artist'] as String? ?? '',
+      coverUrl: raw['cover'] as String? ?? '',
+      type: raw['type'] as String? ?? '',
+      tracks: raw['tracks'] as int? ?? 0,
+      released: raw['year'] as int?,
+      genres: [for (final genre in raw['genres'] as List? ?? const []) '$genre'],
+    );
+  }
 }
 
 /// Public Deezer API (no key, no account). Used for metadata: official
@@ -254,6 +309,26 @@ class DeezerService {
       trackId: best['id'].toString(),
       coverUrl: cover,
       artist: matchedArtist,
+      albumId: (best['album'] as Map?)?['id']?.toString(),
+    );
+  }
+
+  /// What the catalog says of an album. Null on failure.
+  Future<DeezerAlbum?> albumFacts(String albumId) async {
+    final data = await _get('/album/$albumId');
+    if (data is! Map || data['title'] is! String) return null;
+    return DeezerAlbum(
+      id: albumId,
+      title: data['title'] as String,
+      artist: (data['artist'] as Map?)?['name'] as String? ?? '',
+      coverUrl: _coverFrom(data),
+      type: data['record_type'] as String? ?? '',
+      tracks: (data['nb_tracks'] as num?)?.toInt() ?? 0,
+      released: DateTime.tryParse(data['release_date'] as String? ?? '')?.year,
+      genres: [
+        for (final genre in _list(data['genres']))
+          if (genre['name'] case final String name) name,
+      ],
     );
   }
 

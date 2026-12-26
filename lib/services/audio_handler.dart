@@ -22,6 +22,7 @@ import 'playback/sleep_timer.dart';
 import 'playback/stream_opener.dart';
 import 'playback/suggestions.dart';
 import 'playback_queue.dart';
+import 'listening_stats.dart' show PlayOrigin;
 import 'recommendation_service.dart';
 import 'sponsor_block_service.dart';
 import 'storage_service.dart';
@@ -552,7 +553,16 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler, QueueHandler
 
   // --- Core API ---
 
-  Future<void> playSong(Song song, {List<Song>? queue}) async {
+  PlayOrigin? _origin;
+  Set<String> _originSongs = const {};
+
+  /// The playlist [songId] is playing from; null for a song that was added
+  /// to the queue from elsewhere.
+  PlayOrigin? originOf(String songId) => _originSongs.contains(songId) ? _origin : null;
+
+  Future<void> playSong(Song song, {List<Song>? queue, PlayOrigin? from}) async {
+    _origin = from;
+    _originSongs = from == null ? const {} : {for (final s in queue ?? [song]) s.id};
     PlaybackLogService.instance.log(
       'CMD',
       'playSong "${song.title}" id=${song.id} coda=${queue?.length ?? 1}',
@@ -1068,6 +1078,7 @@ class AudioPlayerHandler extends BaseAudioHandler with SeekHandler, QueueHandler
     bool play = true,
   }) async {
     if (songs.isEmpty) return;
+    _origin = null;
     // This device was the remote of another one: it plays itself now, and
     // the other is left to what it was doing.
     if (_remote != null) await detachRemote();
