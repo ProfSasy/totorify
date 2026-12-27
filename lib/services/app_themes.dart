@@ -133,10 +133,10 @@ class AppThemes {
         'list_density': 0,
       },
     ),
-    // After YumaPlayer: glass, titles in dots, the colors of the cover
-    // everywhere.
+    // Glass, titles in dots, the colors of the cover everywhere, songs to
+    // leaf through on top of the Home.
     AppLook(
-      name: 'Yuma',
+      name: 'Totorify Revamp',
       builtIn: true,
       values: {
         AppLook.accentKey: 0xFFFFB3C7,

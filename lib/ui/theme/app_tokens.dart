@@ -101,6 +101,15 @@ class AppText {
         color: cs.onSurface,
       ));
 
+  /// The name of a song shown large over its cover: always in the font of
+  /// the app, as names are everywhere.
+  static TextStyle songTitle(ColorScheme cs) => TextStyle(
+        fontSize: 24 * titleScale,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.5,
+        color: cs.onSurface,
+      );
+
   static TextStyle sectionTitle(ColorScheme cs) => titled(TextStyle(
         fontSize: 21 * titleScale,
         fontWeight: FontWeight.w800,

@@ -165,9 +165,9 @@ void main() {
       expect(designed.values[AppLook.amoledKey], isFalse);
     });
 
-    test('the options made for the Yuma look are off in the designed one', () {
+    test('the options made for the Revamp look are off in the designed one', () {
       final settings = AppSettings.instance;
-      final yuma = AppThemes.builtIn.firstWhere((look) => look.name == 'Yuma');
+      final revamp = AppThemes.builtIn.firstWhere((look) => look.name == 'Totorify Revamp');
       for (final setting in <Setting<Object?>>[
         settings.titleFont,
         settings.pageEffect,
@@ -179,7 +179,7 @@ void main() {
       ]) {
         expect(setting.fallback, anyOf(0, false), reason: setting.key);
         expect(settings.appearance, contains(setting), reason: setting.key);
-        expect(yuma.values[setting.key], anyOf(1, true), reason: setting.key);
+        expect(revamp.values[setting.key], anyOf(1, true), reason: setting.key);
       }
     });
 

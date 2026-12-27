@@ -1,10 +1,9 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../../services/app_settings.dart';
-import 'player_sheet.dart';
+import 'slow_beat.dart';
 
 /// What moves behind a page, when the user wants something to
 /// (`AppSettings.pageEffect`): small pixels falling like snow.
@@ -27,55 +26,25 @@ class _PixelSnow extends StatefulWidget {
   State<_PixelSnow> createState() => _PixelSnowState();
 }
 
-class _PixelSnowState extends State<_PixelSnow> with WidgetsBindingObserver {
-  // Its own slow beat instead of a ticker: pixels that drift need no more,
-  // and the screen is not kept awake at its full rate for them.
-  static const Duration _beat = Duration(milliseconds: 50);
-
+class _PixelSnowState extends State<_PixelSnow> {
   final ValueNotifier<double> _seconds = ValueNotifier<double>(0);
-  Timer? _timer;
+  bool _moving = false;
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
+  void _step() => _seconds.value += SlowBeat.step;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _follow();
-  }
-
-  @override
-  void didChangeAccessibilityFeatures() => _follow();
-
-  /// Still for who asked for less motion, and in a tab not on screen. The
-  /// "Reduce Motion" of iOS is a flag of its own, not in the [MediaQuery].
-  void _follow() {
-    final features = WidgetsBinding.instance.platformDispatcher.accessibilityFeatures;
-    final moves = TickerMode.valuesOf(context).enabled &&
-        !features.reduceMotion &&
-        !features.disableAnimations;
-    if (!moves) {
-      _timer?.cancel();
-      _timer = null;
-    } else {
-      _timer ??= Timer.periodic(_beat, (_) => _step());
-    }
-  }
-
-  void _step() {
-    // Nobody sees it under the player, or while the app only plays.
-    final state = WidgetsBinding.instance.lifecycleState;
-    if (PlayerSheet.isOpen || (state != null && state != AppLifecycleState.resumed)) return;
-    _seconds.value += _beat.inMilliseconds / 1000;
+    // Still in a tab that is not on screen.
+    final moves = TickerMode.valuesOf(context).enabled;
+    if (moves == _moving) return;
+    _moving = moves;
+    moves ? SlowBeat.instance.addListener(_step) : SlowBeat.instance.removeListener(_step);
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _timer?.cancel();
+    SlowBeat.instance.removeListener(_step);
     _seconds.dispose();
     super.dispose();
   }

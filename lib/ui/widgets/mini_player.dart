@@ -21,6 +21,7 @@ import 'devices_sheet.dart';
 import 'favorite_button.dart';
 import 'glass.dart';
 import 'player_sheet.dart';
+import 'slow_beat.dart';
 
 /// The bar of what is playing, above the tab bar. It wears the color of the
 /// cover: tap or swipe up to open the player, swipe sideways to change
@@ -462,7 +463,10 @@ class _RingCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cover = Center(
-      child: AppCover(url: mediaItem.artUri?.toString(), size: size - 8, circle: true),
+      child: _TurningCover(
+        playback: audioHandler.playbackIndicator,
+        child: AppCover(url: mediaItem.artUri?.toString(), size: size - 8, circle: true),
+      ),
     );
     if (!showProgress) return SizedBox.square(dimension: size, child: cover);
     final published = mediaItem.duration ?? Duration.zero;
@@ -487,6 +491,57 @@ class _RingCover extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The round cover, turning like a record while the music plays. It stops
+/// where it is with the music.
+class _TurningCover extends StatefulWidget {
+  const _TurningCover({required this.playback, required this.child});
+
+  final ValueNotifier<(String?, bool)> playback;
+  final Widget child;
+
+  @override
+  State<_TurningCover> createState() => _TurningCoverState();
+}
+
+class _TurningCoverState extends State<_TurningCover> {
+  static const double _secondsPerTurn = 10;
+
+  final ValueNotifier<double> _turns = ValueNotifier<double>(0);
+  bool _turning = false;
+
+  void _step() => _turns.value = (_turns.value + SlowBeat.step / _secondsPerTurn) % 1;
+
+  void _follow() {
+    final playing = widget.playback.value.$2;
+    if (playing == _turning) return;
+    _turning = playing;
+    playing ? SlowBeat.instance.addListener(_step) : SlowBeat.instance.removeListener(_step);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.playback.addListener(_follow);
+    _follow();
+  }
+
+  @override
+  void dispose() {
+    widget.playback.removeListener(_follow);
+    SlowBeat.instance.removeListener(_step);
+    _turns.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<double>(
+        valueListenable: _turns,
+        builder: (context, turns, child) =>
+            Transform.rotate(angle: turns * 2 * math.pi, child: child),
+        child: RepaintBoundary(child: widget.child),
+      );
 }
 
 class _RingPainter extends CustomPainter {

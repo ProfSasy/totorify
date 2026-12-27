@@ -53,8 +53,8 @@ class HomeSettingsScreen extends StatelessWidget {
               children: [
                 SettingSwitch(
                   setting: AppSettings.instance.homeHero,
-                  title: 'Brano in evidenza',
-                  subtitle: 'In cima, a tutta larghezza: quello che ascolti di più',
+                  title: 'Brani in evidenza',
+                  subtitle: 'In cima, a tutta larghezza: scorri di lato per sfogliarli',
                 ),
               ],
             ),

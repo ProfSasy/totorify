@@ -1,10 +1,12 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import '../../services/app_settings.dart';
 import '../../services/audio_handler.dart';
 import '../../services/playback_log_service.dart';
 import '../app_navigation.dart';
 import '../widgets/mini_player.dart';
+import '../widgets/slow_beat.dart';
 import '../widgets/totorify_nav_bar.dart';
 import 'home_screen.dart';
 import 'library_screen.dart';
@@ -12,6 +14,7 @@ import 'search_screen.dart';
 import 'settings_screen.dart';
 import '../theme/app_route.dart';
 import '../theme/app_theme.dart';
+import '../theme/app_tokens.dart';
 import '../theme/element_scale.dart';
 
 /// The frame of the app: three tabs, each with its own stack of pages (kept
@@ -32,6 +35,9 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
+  static Duration get _dockMotion =>
+      SlowBeat.reducedMotion ? Duration.zero : const Duration(milliseconds: 260);
+
   static const List<String> _tabNames = ['home', 'cerca', 'libreria'];
 
   int _currentIndex = 0;
@@ -42,6 +48,58 @@ class _MainShellState extends State<MainShell> {
   bool _hasSong = false;
 
   late final List<Widget> _tabs;
+
+  /// The floating dock leaves the room to the page while one scrolls down,
+  /// and the mini player takes its place; it is back scrolling up.
+  final ValueNotifier<bool> _dockAway = ValueNotifier<bool>(false);
+  late final List<NavigatorObserver> _pageWatchers = [
+    for (var i = 0; i < AppNavigation.tabCount; i++) _PageWatcher(() => _dockAway.value = false),
+  ];
+
+  /// How much a page must scroll for the dock to leave.
+  static const double _worthTheRoom = 120;
+
+  bool _onScroll(ScrollNotification notification) {
+    final metrics = notification.metrics;
+    if (metrics.axis != Axis.vertical) return false;
+    if (notification is ScrollUpdateNotification) {
+      // Back at the top, however it got there (a tap on the status bar).
+      if (metrics.pixels <= metrics.minScrollExtent) _dockAway.value = false;
+    } else if (notification is UserScrollNotification) {
+      switch (notification.direction) {
+        case ScrollDirection.reverse:
+          // With VoiceOver the tabs must stay where they are found, and a
+          // page that hardly scrolls has no need of the room.
+          _dockAway.value = BarSizes.dock &&
+              metrics.maxScrollExtent - metrics.minScrollExtent > _worthTheRoom &&
+              !MediaQuery.accessibleNavigationOf(context);
+        case ScrollDirection.forward:
+          _dockAway.value = false;
+        case ScrollDirection.idle:
+          break;
+      }
+    }
+    return false;
+  }
+
+  /// A page made shorter (a filter) may have nothing left to scroll, and no
+  /// gesture to bring the dock back.
+  bool _onMetrics(ScrollMetricsNotification notification) {
+    final metrics = notification.metrics;
+    if (metrics.axis == Axis.vertical &&
+        notification.depth == 0 &&
+        (metrics.maxScrollExtent - metrics.minScrollExtent <= _worthTheRoom ||
+            metrics.pixels <= metrics.minScrollExtent)) {
+      _dockAway.value = false;
+    }
+    return false;
+  }
+
+  @override
+  void dispose() {
+    _dockAway.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -74,6 +132,7 @@ class _MainShellState extends State<MainShell> {
   Widget _tab(int index, Widget root) {
     final navigator = Navigator(
       key: AppNavigation.tabKeys[index],
+      observers: [_pageWatchers[index]],
       onGenerateRoute: (settings) => appRoute<void>(
         settings: settings,
         builder: (_) => root,
@@ -108,6 +167,7 @@ class _MainShellState extends State<MainShell> {
     PlaybackLogService.instance.log('UI', 'tab ${_tabNames[index]}');
     FocusManager.instance.primaryFocus?.unfocus();
     AppNavigation.currentTab.value = index;
+    _dockAway.value = false;
     setState(() => _currentIndex = index);
   }
 
@@ -138,7 +198,11 @@ class _MainShellState extends State<MainShell> {
         children: [
           // Hidden tabs keep their state but have their tickers paused; the
           // tab that comes on screen fades in.
-          IndexedStack(
+          NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: NotificationListener<ScrollMetricsNotification>(
+            onNotification: _onMetrics,
+            child: IndexedStack(
             index: _currentIndex,
             children: [
               for (var i = 0; i < _tabs.length; i++)
@@ -152,6 +216,8 @@ class _MainShellState extends State<MainShell> {
                   ),
                 ),
             ],
+          ),
+          ),
           ),
 
           // The content dissolves into the background behind the mini
@@ -181,10 +247,17 @@ class _MainShellState extends State<MainShell> {
           ),
 
           // ── Mini Player ─────────────────────────────────────────────────
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: bottomNavHeight,
+          ValueListenableBuilder<bool>(
+            valueListenable: _dockAway,
+            builder: (context, away, child) => AnimatedPositioned(
+              duration: _dockMotion,
+              curve: Curves.easeOutCubic,
+              left: 0,
+              right: 0,
+              bottom: bottomNavHeight -
+                  (away && dock ? BarSizes.navHeight + BarSizes.dockGap : 0),
+              child: child!,
+            ),
             child: StreamBuilder<MediaItem?>(
               stream: widget.audioHandler.mediaItem,
               builder: (context, snapshot) {
@@ -225,11 +298,43 @@ class _MainShellState extends State<MainShell> {
       // Its icons are drawn on the fade above, in the tab's colors.
       bottomNavigationBar: Theme(
         data: tabTheme,
-        child: TotorifyNavBar(
-          currentIndex: _currentIndex,
-          onTap: _goToTab,
+        child: ValueListenableBuilder<bool>(
+          valueListenable: _dockAway,
+          builder: (context, away, child) => IgnorePointer(
+            ignoring: away && dock,
+            child: AnimatedSlide(
+              offset: Offset(0, away && dock ? 0.6 : 0),
+              duration: _dockMotion,
+              curve: Curves.easeOutCubic,
+              child: AnimatedOpacity(
+                opacity: away && dock ? 0 : 1,
+                duration: AppMotion.fast,
+                child: child,
+              ),
+            ),
+          ),
+          child: TotorifyNavBar(
+            currentIndex: _currentIndex,
+            onTap: _goToTab,
+          ),
         ),
       ),
     );
   }
+}
+
+/// Tells when a page of a tab opens or closes.
+class _PageWatcher extends NavigatorObserver {
+  _PageWatcher(this.onChange);
+
+  final VoidCallback onChange;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    // Not for the first page, made while the shell itself is built.
+    if (previousRoute != null) onChange();
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => onChange();
 }

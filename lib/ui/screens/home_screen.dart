@@ -874,32 +874,12 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// What the page starts with: the room of the bar, or a song edge to edge
+  /// What the page starts with: the room of the bar, or songs edge to edge
   /// behind it, for who wants it.
   Widget _buildTop(double topInset) {
     final room = SizedBox(height: topInset + AppSpacing.sm);
     if (!AppSettings.instance.homeHero.value || _feed != null) return room;
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        StorageService.instance.historyNotifier,
-        ListeningStats.instance.changes,
-      ]),
-      builder: (context, _) {
-        final history = StorageService.instance.historyNotifier.value;
-        final top = ListeningStats.instance.topSongs(StatsPeriod.month, limit: 1).firstOrNull;
-        final repeated = top != null && top.plays >= 2 && top.item.thumbnailUrl.isNotEmpty;
-        final song = repeated ? top.item : history.firstOrNull;
-        if (song == null || song.thumbnailUrl.isEmpty) return room;
-        return HomeHero(
-          song: song,
-          label: repeated ? 'Il più ascoltato del mese' : 'Riprendi da qui',
-          onPlay: () {
-            PlaybackLogService.instance.log('UI', 'home: play in evidenza "${song.title}"');
-            _play(song, repeated ? [song, ...history.where((s) => s.id != song.id)] : history);
-          },
-        );
-      },
-    );
+    return HomeHero(audioHandler: widget.audioHandler, onPlay: _play, empty: room);
   }
 
   /// Two columns of shortcuts: the favourites first, then the songs played
