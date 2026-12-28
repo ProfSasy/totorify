@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:audio_service/audio_service.dart' show MediaItem;
 import 'package:flutter/material.dart';
@@ -175,12 +176,27 @@ class _HomeHeroState extends State<HomeHero> {
   Widget build(BuildContext context) {
     if (_songs.isEmpty) return widget.empty;
     final size = MediaQuery.sizeOf(context);
+    final page = Scrollable.of(context).position;
     final height = (size.width * 1.12).clamp(0.0, size.height * 0.56);
     return SizedBox(
       height: height,
       child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          Positioned.fill(
+          // Pulled down past its top (to refresh), the picture grows with
+          // the finger: its upper edge never comes on screen.
+          AnimatedBuilder(
+            animation: page,
+            builder: (context, child) {
+              final pull = page.hasPixels ? math.max(0.0, -page.pixels) : 0.0;
+              return Positioned(
+                top: -pull,
+                left: 0,
+                right: 0,
+                height: height + pull,
+                child: child!,
+              );
+            },
             child: MeltingPicture.of(
               child: AnimatedBuilder(
                 animation: _pages,
