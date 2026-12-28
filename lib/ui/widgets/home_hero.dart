@@ -15,6 +15,7 @@ import '../theme/element_scale.dart';
 import 'app_cover.dart';
 import 'bounce_button.dart';
 import 'player_sheet.dart';
+import 'slow_beat.dart';
 
 /// The top of the Home, edge to edge under the clock: songs, large, that
 /// melt into the page and are leafed through sideways
@@ -103,6 +104,7 @@ class _HomeHeroState extends State<HomeHero> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _tabOnScreen = TickerMode.valuesOf(context).enabled;
+    _readyAround(_page.value);
   }
 
   /// Whether the user has the pages before their eyes: not in another tab,
@@ -127,7 +129,11 @@ class _HomeHeroState extends State<HomeHero> {
     if (known < 0) {
       _rebuild(follows ? null : seen);
     } else if (follows && watched && _pages.hasClients) {
-      _pages.animateToPage(known, duration: AppMotion.base, curve: AppMotion.standard);
+      _pages.animateToPage(
+        known,
+        duration: const Duration(milliseconds: 520),
+        curve: Curves.easeInOutCubic,
+      );
     } else if (follows) {
       // No frame would move an animation nobody sees: there at once.
       _page.value = known;
@@ -174,13 +180,23 @@ class _HomeHeroState extends State<HomeHero> {
       height: height,
       child: Stack(
         children: [
+          Positioned.fill(
+            child: MeltingPicture.of(
+              child: AnimatedBuilder(
+                animation: _pages,
+                builder: (context, _) => _Covers(songs: _songs, at: _at),
+              ),
+            ),
+          ),
           PageView.builder(
             controller: _pages,
-            // The pictures at the sides are ready before the finger moves.
             allowImplicitScrolling: true,
             itemCount: _songs.length,
-            onPageChanged: (page) => _page.value = page,
-            itemBuilder: (context, index) => _buildPage(context, _songs[index]),
+            onPageChanged: (page) {
+              _page.value = page;
+              _readyAround(page);
+            },
+            itemBuilder: (context, index) => _buildPage(context, index, size.width),
           ),
           if (_songs.length > 1)
             Positioned(
@@ -202,11 +218,35 @@ class _HomeHeroState extends State<HomeHero> {
     );
   }
 
-  Widget _buildPage(BuildContext context, Song song) {
-    return Stack(
+  /// Where the pages are, also between one and the next.
+  double get _at => _pages.hasClients && _pages.position.haveDimensions
+      ? _pages.page!.clamp(0.0, _songs.length - 1.0)
+      : _page.value.toDouble();
+
+  /// The pictures at the sides are ready before the finger moves.
+  void _readyAround(int page) {
+    for (final index in [page - 1, page + 1]) {
+      if (index < 0 || index >= _songs.length) continue;
+      precacheImage(imageProviderFor(_songs[index].thumbnailUrl), context, onError: (_, _) {});
+    }
+  }
+
+  /// The words of a page. They move much less than the finger and fade, so
+  /// that those of two pages are never on screen together.
+  Widget _buildPage(BuildContext context, int index, double width) {
+    final song = _songs[index];
+    return AnimatedBuilder(
+      animation: _pages,
+      builder: (context, child) {
+        final away = index - _at;
+        return Opacity(
+          opacity: (1 - away.abs() * 2.2).clamp(0.0, 1.0),
+          child: Transform.translate(offset: Offset(-away * width * 0.72, 0), child: child),
+        );
+      },
+      child: Stack(
       fit: StackFit.expand,
       children: [
-        MeltingPicture(url: song.thumbnailUrl),
         Positioned(
           left: PageSpacing.margin,
           right: PageSpacing.margin,
@@ -234,8 +274,54 @@ class _HomeHeroState extends State<HomeHero> {
           ),
         ),
       ],
+      ),
     );
   }
+}
+
+/// The covers, one over the other and always edge to edge: the next one
+/// comes out of the one before as the finger moves, settling into place.
+class _Covers extends StatelessWidget {
+  const _Covers({required this.songs, required this.at});
+
+  final List<Song> songs;
+  final double at;
+
+  static const double _zoom = 0.14;
+
+  @override
+  Widget build(BuildContext context) {
+    final under = at.floor();
+    final part = at - under;
+    final zoom = SlowBeat.reducedMotion ? 0.0 : _zoom;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Whole under the other: fading both, the page would show through.
+        _cover(songs[under], scale: 1 + zoom * part),
+        if (part > 0 && under + 1 < songs.length)
+          _cover(
+            songs[under + 1],
+            scale: 1 + zoom * (1 - part),
+            opacity: Curves.easeInOut.transform(part),
+          ),
+      ],
+    );
+  }
+
+  Widget _cover(Song song, {required double scale, double opacity = 1}) => ClipRect(
+        key: ValueKey(song.id),
+        child: Transform.scale(
+          scale: scale,
+          child: Image(
+            image: imageProviderFor(song.thumbnailUrl),
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+            opacity: AlwaysStoppedAnimation(opacity),
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          ),
+        ),
+      );
 }
 
 /// Why the song is here, its name and the button.
@@ -338,9 +424,13 @@ class _Dots extends StatelessWidget {
 /// A picture that fills its room, darkens under the clock and fades out
 /// towards the bottom, into whatever is behind it.
 class MeltingPicture extends StatelessWidget {
-  const MeltingPicture({super.key, required this.url});
+  const MeltingPicture({super.key, required String this.url}) : child = null;
 
-  final String url;
+  /// The same for a [child] that fills the room itself.
+  const MeltingPicture.of({super.key, required Widget this.child}) : url = null;
+
+  final String? url;
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) {
@@ -372,13 +462,13 @@ class MeltingPicture extends StatelessWidget {
               stops: const [0.0, 0.24, 0.42, 0.46, 0.74],
             ),
           ),
-          child: url.isEmpty
+          child: child ?? (url!.isEmpty
               ? null
               : Image(
-                  image: imageProviderFor(url),
+                  image: imageProviderFor(url!),
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                ),
+                )),
         ),
       ),
     );
